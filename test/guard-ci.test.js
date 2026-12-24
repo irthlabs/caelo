@@ -4,7 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fixPrompt } from "../lib/guard-ci.js";
 
@@ -24,20 +24,24 @@ function write(dir, files) {
 
 // Copies the CLI, points the copy at a local server and lets its alerts use plain http to it.
 // The shipped CLI has no setting that can do either.
-async function setup(t, { head = NEW, base = OLD } = {}) {
+async function setup(t, { head = NEW, base = OLD, release = null } = {}) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "caelo-guard-ci-")));
   const app = path.join(dir, "app"), project = path.join(dir, "project"), baseDir = path.join(dir, "base");
   for (const name of ["bin", "lib", "package.json"]) fs.cpSync(path.join(SRC, name), path.join(app, name), { recursive: true });
   fs.symlinkSync(path.join(SRC, "node_modules"), path.join(app, "node_modules"), "junction");
   write(project, head);
   if (base) write(baseDir, base);
-  const requests = [];
+  const requests = [], packRequests = [];
   let answer = () => [200, { guard: true, repository: "alice/app", paidUntil: 1893456000 }];
+  // The attack checks that come with Guard: refused unless a test serves them.
+  let pack = () => [403, { error: "attack_pack_required", message: "Not for this test." }];
   const server = http.createServer(async (req, res) => {
     let body = "";
     for await (const chunk of req) body += chunk;
-    requests.push({ url: req.url, headers: req.headers, body: JSON.parse(body) });
-    const reply = req.url === "/api/fixes/guard/ci" ? answer() : [200, { ok: true }];
+    const seen = { url: req.url, headers: req.headers, body: JSON.parse(body) };
+    if (req.url === "/api/fixes/guard/attack-pack") packRequests.push(seen);
+    else requests.push(seen);
+    const reply = req.url === "/api/fixes/guard/ci" ? answer() : req.url === "/api/fixes/guard/attack-pack" ? pack() : [200, { ok: true }];
     if (!reply) return req.socket.destroy();
     const [status, data] = reply;
     res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
@@ -47,6 +51,10 @@ async function setup(t, { head = NEW, base = OLD } = {}) {
   t.after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
   fs.writeFileSync(path.join(app, "lib", "account-release.js"), `export const ACCOUNT_ORIGIN = "${local}";\n`);
   fs.writeFileSync(path.join(app, "lib", "guard-release.js"), 'export const ALERT_PROTOCOLS = ["https:", "http:"];\n');
+  if (release) {
+    const file = path.join(app, "lib", "fix", "release.js");
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/export const FIX_RELEASE = .*/, `export const FIX_RELEASE = ${JSON.stringify(release)};`));
+  }
   const summary = path.join(dir, "summary.md"), comment = path.join(dir, "comment.md");
   const env = { GITHUB_REPOSITORY: "alice/app", GITHUB_RUN_ID: "42", GITHUB_SERVER_URL: "https://github.com", GITHUB_REF_NAME: "main", GITHUB_SHA: "a".repeat(40),
     CAELO_GUARD_TOKEN: TOKEN, CAELO_SLACK_WEBHOOK: local + "/slack/T000/B000/secretpart", CAELO_ALERT_URL: local + "/hook?key=secretpart" };
@@ -60,7 +68,7 @@ async function setup(t, { head = NEW, base = OLD } = {}) {
     child.on("close", (code) => done({ code, out, err, all: out + err }));
   });
   const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null);
-  return { dir, project, baseDir, requests, run, summary, comment, read, setAnswer: (f) => { answer = f; } };
+  return { dir, app, project, baseDir, requests, packRequests, run, summary, comment, read, setAnswer: (f) => { answer = f; }, setPack: (f) => { pack = f; } };
 }
 
 test("Guard spend keeps IDs private, finds offsetting mistakes and checks a USD budget exactly", async (t) => {
@@ -175,7 +183,8 @@ test("--fail-on-new-critical distinguishes new critical findings from unavailabl
   assert.match(off.out, /Caelo Guard features are off for this run\. Guard access could not be confirmed/);
   assert.match(off.out, /indeterminate/);
   assert.match(off.out, /CRITICAL \(1\)/, "the free local results still print in full");
-  assert.equal(s.read(s.summary), null, "no Guard summary");
+  assert.match(s.read(s.summary), /^## Caelo Guard did not check this run\n/, "the summary says so");
+  assert.doesNotMatch(s.read(s.summary), /no new findings|found a new|Gate passed/);
 });
 
 test("without a base current findings require review and are never confirmed new", async (t) => {
@@ -455,4 +464,215 @@ test("invalid or conflicting release policies are rejected before scanning or se
     assert.doesNotMatch(r.out, /Caelo roast/);
   }
   assert.equal(s.requests.length, 0);
+});
+
+// The attack check files are not in the public repository, so this one runs only where they are.
+const noPack = fs.existsSync(new URL("../lib/attack-rules-a.js", import.meta.url)) ? false : "the attack checks are not in this copy";
+test("an active Guard subscription runs the attack checks from caelo.sh; without them the run goes on", { skip: noPack }, async (t) => {
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const { buildPack } = await import("../scripts/build-attack-pack.mjs");
+  const pair = generateKeyPairSync("ed25519");
+  const release = { enabled: true, kid: "test-runtime", spki: pair.publicKey.export({ type: "spki", format: "der" }).toString("base64url") };
+  const built = buildPack(SRC);
+  const body = Buffer.from(JSON.stringify({ v: 1, iss: "caelo.sh", aud: "caelo-attack-pack", kid: release.kid, version: built.version, files: built.files.map(({ path: p, sha256 }) => ({ path: p, sha256 })) })).toString("base64url");
+  const answer = { manifest: body + "." + sign(null, Buffer.from(body), pair.privateKey).toString("base64url"), files: built.files.map(({ path: p, source }) => ({ path: p, source })) };
+  const HOOK = { "src/hook.js": 'import crypto from "node:crypto";\nexport function validHook(signature) {\n  if (signature === process.env.WEBHOOK_SECRET) return true;\n  return false;\n}\n' };
+  const s = await setup(t, { head: { ...NEW, ...HOOK }, release });
+  // The npm package has no attack files: only the pack from caelo.sh can turn them on.
+  const { PACK_FILES } = await import("../lib/attack-pack.js");
+  for (const rel of PACK_FILES) fs.rmSync(path.join(s.app, rel));
+  const local = path.join(s.dir, "state");
+  const env = { LOCALAPPDATA: local, XDG_STATE_HOME: local };
+
+  const refused = await s.run(["--base", s.baseDir], env);
+  assert.match(refused.out, /The attack checks included with Guard are not part of this run/);
+  assert.doesNotMatch(refused.all + (s.read(s.summary) ?? ""), /attack\.|constant time|timing/);
+  assert.deepEqual(s.packRequests.map((q) => q.body), [{ repository: "alice/app" }]);
+  assert.equal(s.packRequests[0].headers.authorization, "Bearer " + TOKEN);
+
+  s.setPack(() => [200, answer]);
+  const r = await s.run(["--base", s.baseDir], env);
+  assert.doesNotMatch(r.out, /not part of this run/);
+  const summary = s.read(s.summary) ?? "";
+  assert.match(r.all + summary, /WEBHOOK_SECRET is compared with ===/, "the attack finding reaches the Guard report");
+  assert.ok(!r.all.includes(TOKEN));
+
+  // A pack that fails its check is not run.
+  s.setPack(() => [200, { ...answer, files: answer.files.map((f, i) => (i === 3 ? { ...f, source: f.source + "\n// changed\n" } : f)) }]);
+  const bad = await s.run(["--base", s.baseDir], env);
+  assert.match(bad.out, /did not pass their integrity check, so they were not run/);
+});
+
+// A paid monitor must never look finished when it did not check.
+const GUARD_OFF = [
+  ["a missing token", { env: { CAELO_GUARD_TOKEN: "" } }, /CAELO_GUARD_TOKEN is not set/],
+  ["a replaced token", { answer: [401, { error: "token_invalid", message: `Rejected ${TOKEN}` }] }, /does not recognise this token/],
+  ["a renamed repository", { answer: [403, { error: "repo_mismatch", message: "x" }] }, /made for another repository name/],
+  ["an ended plan", { answer: [402, { error: "guard_required", message: "x" }] }, /plan .* is not active/],
+  ["too many repositories", { answer: [402, { error: "repo_capacity_required", message: "x" }] }, /more repositories than its plan covers/],
+  ["an unconfirmed payment", { answer: [503, { error: "guard_unconfirmed", message: "x" }] }, /payment provider could not confirm/],
+  ["an unknown error", { answer: [500, { error: "constructor", message: `secretpart ${TOKEN}` }] }, /could not be reached or could not answer/],
+  ["no connection", { answer: null }, /could not be reached or could not answer/],
+  ["another repository's answer", { answer: [200, { guard: true, repository: "bob/app", paidUntil: 1893456000 }] }, /unexpected answer/],
+  ["a paid period that is over", { answer: [200, { guard: true, repository: "alice/app", paidUntil: 1000 }] }, /unexpected answer/],
+  ["no paid period", { answer: [200, { guard: true, repository: "alice/app" }] }, /unexpected answer/],
+];
+for (const [name, { env = {}, answer }, reason] of GUARD_OFF) {
+  test(`Guard off, ${name}: the job summary and the run page say that nothing was checked, and why`, async (t) => {
+    const s = await setup(t);
+    if (answer !== undefined) s.setAnswer(() => answer);
+    const r = await s.run(["--base", s.baseDir, "--fail-on-new-critical"], { ...env, GITHUB_ACTIONS: "true", GITHUB_STEP_SUMMARY: s.summary });
+    assert.equal(r.code, 2, r.all);
+    const text = s.read(s.summary) ?? "";
+    assert.match(text, /^## Caelo Guard did not check this run\n/);
+    assert.match(text, reason);
+    assert.match(text, /This is not a pass/);
+    assert.match(text, /run this job again/i);
+    assert.doesNotMatch(text, /no new findings|Gate passed/);
+    assert.match(r.out, /^::error title=Caelo Guard did not check this run::/m);
+    for (const value of [TOKEN, SECRET, "secretpart"]) assert.ok(!(r.all + text).includes(value), value);
+  });
+}
+
+test("Guard off without a gate: exit 0 as documented, but the run page carries a warning", async (t) => {
+  const s = await setup(t);
+  s.setAnswer(() => [402, { error: "guard_required", message: "x" }]);
+  const r = await s.run(["--base", s.baseDir], { GITHUB_ACTIONS: "true", GITHUB_STEP_SUMMARY: s.summary });
+  assert.equal(r.code, 0, r.all);
+  assert.match(r.out, /^::warning title=Caelo Guard did not check this run::/m);
+  assert.match(s.read(s.summary) ?? "", /still shows as passed/);
+  const elsewhere = await s.run(["--base", s.baseDir], { GITHUB_ACTIONS: "" });
+  assert.doesNotMatch(elsewhere.out, /^::/m, "workflow commands are for GitHub only");
+});
+
+test("an incomplete comparison is announced on the run page", async (t) => {
+  const s = await setup(t, { base: null });
+  const env = { GITHUB_ACTIONS: "true", GITHUB_STEP_SUMMARY: s.summary };
+  const strict = await s.run(["--fail-on-new-critical"], env);
+  assert.equal(strict.code, 2, strict.all);
+  assert.match(strict.out, /^::error title=Caelo Guard could not compare this run::.*no earlier commit/m);
+  const advisory = await s.run([], env);
+  assert.equal(advisory.code, 0, advisory.all);
+  assert.match(advisory.out, /^::warning title=Caelo Guard could not compare this run::/m);
+});
+
+test("missing attack checks and failed alerts are written in the job summary, not only the log", async (t) => {
+  const s = await setup(t);
+  const r = await s.run(["--base", s.baseDir, "--fail-on-new", "critical", "--category", "database", "--summary", s.summary],
+    { GITHUB_ACTIONS: "true", CAELO_ALERT_URL: "https://127.0.0.1:1/hook?key=secretpart" });
+  assert.equal(r.code, 0, r.all);
+  const text = s.read(s.summary);
+  assert.match(text, /attack checks included with Guard did not run/);
+  assert.match(text, /Gate passed for the checks that ran/);
+  assert.match(text, /HTTPS alert could not be sent/);
+  assert.match(r.out, /^::warning title=Caelo Guard attack checks did not run::/m);
+  assert.match(r.out, /^::warning title=Caelo Guard alert not delivered::/m);
+  assert.ok(!(r.all + text).includes("secretpart"));
+});
+
+test("a run with nothing new still says that critical problems were already there", async (t) => {
+  const s = await setup(t, { head: NEW, base: NEW });
+  const r = await s.run(["--base", s.baseDir, "--fail-on-new-critical", "--summary", s.summary]);
+  assert.equal(r.code, 0, r.all);
+  const text = s.read(s.summary);
+  assert.match(text, /^## Caelo Guard: no new findings, 1 critical already there\n/);
+  assert.match(text, /Already there before this change: 1 critical\. .*job log.*does not fail for them/);
+});
+
+test("Guard spend and guard init name the actual problem", async (t) => {
+  const s = await setup(t), home = path.join(s.dir, "guard-home");
+  for (const command of [["spend"], ["init"]]) {
+    const run = (extra) => s.run([], { CAELO_GUARD_HOME: home, ...extra }, command);
+    const unnamed = await run({ GITHUB_REPOSITORY: "" });
+    assert.equal(unnamed.code, 2, unnamed.all);
+    assert.match(unnamed.err, /GITHUB_REPOSITORY/, command[0]);
+    s.setAnswer(() => [402, { error: "guard_required", message: `Inactive ${TOKEN}` }]);
+    const ended = await run({});
+    assert.equal(ended.code, 2, ended.all);
+    assert.match(ended.err, /plan .* is not active/, command[0]);
+    assert.ok(!ended.all.includes(TOKEN));
+    s.setAnswer(() => [200, { guard: true, repository: "alice/app", paidUntil: 1893456000 }]);
+  }
+  assert.ok(!fs.existsSync(home));
+});
+
+// The published workflow, run word for word: its shell step, a real git history and the local stand-in for caelo.sh.
+const WORKFLOW = fs.readFileSync(path.join(SRC, "docs", "caelo-guard.yml"), "utf8").replaceAll("\r\n", "\n");
+function step(name) {
+  const lines = WORKFLOW.split("\n"), start = lines.findIndex((l) => l.trim() === `- name: ${name}`);
+  const end = lines.findIndex((l, i) => i > start && /^      - /.test(l)), body = lines.slice(start, end < 0 ? undefined : end);
+  const run = body.findIndex((l) => l === "        run: |");
+  return { condition: body.find((l) => l.startsWith("        if: "))?.slice(12), script: body.slice(run + 1).map((l) => l.slice(10)).join("\n") };
+}
+// Git for Windows brings its own bash; the one in System32 belongs to WSL.
+const BASH = process.platform === "win32" ? path.resolve(execFileSync("git", ["--exec-path"]).toString().trim(), "../../../usr/bin/bash.exe") : "bash";
+
+test("the published workflow goes red when Guard did not check, and stays green after a full clean check", async (t) => {
+  const s = await setup(t, { head: OLD });
+  const git = (...args) => execFileSync("git", ["-c", "user.name=Example", "-c", "user.email=ci@example.invalid", "-c", "commit.gpgSign=false", ...args], { cwd: s.project, stdio: "pipe", windowsHide: true }).toString().trim();
+  git("init", "-q"); git("add", "-A"); git("commit", "-qm", "first");
+  const first = git("rev-parse", "HEAD");
+  write(s.project, { "src/more.js": "export const more = 2;\n" });
+  git("add", "-A"); git("commit", "-qm", "second");
+  const shim = path.join(s.dir, "shim"), node = process.execPath.replaceAll("\\", "/"), bin = path.join(s.app, "bin", "caelo.js").replaceAll("\\", "/");
+  fs.mkdirSync(shim);
+  fs.writeFileSync(path.join(shim, "npx"), `#!/bin/sh\nshift 2\nexec "${node}" "${bin}" "$@"\n`, { mode: 0o755 });
+  let runs = 0;
+  const job = (base, extra = {}) => new Promise((done) => {
+    const temp = path.join(s.dir, "temp" + ++runs);
+    fs.mkdirSync(temp);
+    fs.writeFileSync(path.join(temp, "step.sh"), step("Caelo Guard").script);
+    const env = { ...process.env, CI: "true", GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "alice/app", GITHUB_STEP_SUMMARY: path.join(temp, "summary.md"),
+      RUNNER_TEMP: temp.replaceAll("\\", "/"), CAELO_GUARD_TOKEN: TOKEN, CAELO_SLACK_WEBHOOK: "", CAELO_ALERT_URL: "", BASE_SHA: base, ...extra };
+    env.SHIM = shim.replaceAll("\\", "/");
+    const child = spawn(BASH, ["-e", "-c", 'PATH="$(cd "$SHIM" && pwd):/usr/bin:$PATH"; . "$RUNNER_TEMP/step.sh"'], { cwd: s.project, env, windowsHide: true });
+    let all = "";
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", (c) => { all += c; });
+    child.on("close", (code) => done({ code, all }));
+  });
+  const clean = await job(first);
+  assert.equal(clean.code, 0, clean.all);
+  assert.match(clean.all, /no new findings/);
+  assert.equal((await job(first, { CAELO_GUARD_TOKEN: "" })).code, 2, "no token");
+  assert.equal((await job("0".repeat(40))).code, 2, "no earlier commit");
+  s.setAnswer(() => [402, { error: "guard_required", message: "x" }]);
+  assert.equal((await job(first)).code, 2, "plan ended");
+  s.setAnswer(() => null);
+  assert.equal((await job(first)).code, 2, "caelo.sh unreachable");
+});
+
+test("the workflow comments on a pull request even when the Guard step fails it", () => {
+  // Without a status function GitHub adds success(), which skips the comment exactly when there is something to say.
+  assert.match(step("Comment on the pull request").condition, /!cancelled\(\)/);
+  assert.match(step("Comment on the pull request").condition, /github\.event_name == 'pull_request'/);
+});
+
+test("a large text file that this change did not touch does not block the comparison; a changed one does", async (t) => {
+  const large = { "data/seed.sql": "-- seed\n" + "x".repeat(1_600_000) };
+  const s = await setup(t, { base: { ...OLD, ...large }, head: { ...OLD, ...large } });
+  const args = ["--base", s.baseDir, "--fail-on-new-critical", "--summary", s.summary];
+  const same = await s.run(args, { GITHUB_ACTIONS: "true" });
+  assert.equal(same.code, 0, same.all);
+  const text = s.read(s.summary);
+  assert.match(text, /no new findings/);
+  assert.match(text, /1 large file was not read\. It is identical in both versions, so this change added nothing to it\. Its content is unchecked\./);
+  assert.match(text, /Current checkout: Partial/, "the coverage gap stays visible");
+  assert.doesNotMatch(same.out, /could not compare this run/);
+
+  write(s.project, NEW);
+  fs.rmSync(s.summary);
+  const found = await s.run(args);
+  assert.equal(found.code, 1, "a new finding elsewhere is still confirmed: " + found.all);
+
+  for (const change of [{ "data/seed.sql": "-- seed\n" + "x".repeat(1_599_999) + "y" }, { "data/other.sql": large["data/seed.sql"] }]) {
+    write(s.project, { ...large, ...change });
+    fs.rmSync(s.summary, { force: true });
+    const changed = await s.run(args);
+    assert.equal(changed.code, 2, changed.all);
+    assert.match(s.read(s.summary), /comparison partial/);
+    fs.rmSync(path.join(s.project, "data"), { recursive: true });
+  }
+  write(s.project, large);
+  fs.appendFileSync(path.join(s.project, "data/seed.sql"), "z");
+  assert.equal((await s.run(args)).code, 2, "a different size");
 });

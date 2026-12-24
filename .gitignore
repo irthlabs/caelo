@@ -1,2 +1,12 @@
 node_modules
 *.log
+
+# Paid attack checks: never in this public repo (kept private, served only to paying users)
+lib/attack-rules-a.js
+lib/attack-rules-b.js
+lib/fix/fixers-attack-a.js
+lib/fix/fixers-attack-b.js
+test/attack-rules-a.test.js
+test/attack-rules-b.test.js
+test/attack-gating.test.js
+test/attack-pack.test.js

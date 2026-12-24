@@ -23,7 +23,7 @@ if (args.length !== 1 || !args[0] || args[0].startsWith("-")) {
       files.set(path, await readFile(join(root, path)));
     }
     const metadata = {
-      name:"caelo", version:"0.1.0",
+      name:"caelo", version:"0.1.1",
       description:"Review a sanitized Caelo Pocket summary and distinguish failed controls from missing evidence."
     };
     const json = value => Buffer.from(JSON.stringify(value, null, 2) + "\n");
@@ -55,7 +55,7 @@ if (command !== "pocket") {
       description:"Offline security evidence reviewer by Irth Labs", type:"module",
       engines:{node:">=18"}, bin:{caelo:"bin/caelo.js"}, license:"MIT"
     }, null, 2) + "\n"));
-    files.set("README.md", Buffer.from(`# Caelo Pocket 0.1.0
+    files.set("README.md", Buffer.from(`# Caelo Pocket ${metadata.version}
 
 Review existing security reports and test records locally with Node.js 18 or newer. No packages to install.
 

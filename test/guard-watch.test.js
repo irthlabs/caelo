@@ -17,6 +17,57 @@ test("editor proposals are explicit, partial requests never enable a silent poli
   assert.throws(()=>validate({...p.draft,repository:"org/app",checks:{oops:{}}},"org/app"));
   assert.throws(()=>validate({...p.draft,repository:"org/app"},"org/other"));
 });
+
+test("the Desktop checkout request recognizes an explicit monthly spend budget without activation", () => {
+  const p = propose("Monitor checkout and paid access and flag AI spending above $500 per month.");
+  assert.equal(p.approved, false);
+  assert.deepEqual(Object.keys(p.draft.checks).sort(), ["journeys", "revenue", "spend"]);
+  assert.equal(p.draft.checks.spend.budgetUSD, "500");
+  assert.deepEqual(p.unsupported, []);
+  assert.deepEqual(p.unmatchedClauses, []);
+  assert.match(p.limits.join(" "), /monthly.*matching|matching.*monthly/i);
+  assert.match(p.limits.join(" "), /does not.*automatically/i);
+});
+
+test("only exact day and month suffixes are accepted for an explicit spend limit", () => {
+  for (const suffix of ["a month", "a day", "per month", "per day", "PER MONTH", "per   day"]) {
+    const p = propose("Flag AI spending above $500 " + suffix);
+    assert.equal(p.draft.checks.spend.budgetUSD, "500", suffix);
+    assert.deepEqual(p.unsupported, [], suffix);
+    assert.equal(p.approved, false);
+  }
+  const p = propose("Keep AI costs under $12.50 per day");
+  assert.equal(p.draft.checks.spend.budgetUSD, "12.50");
+  assert.match(p.limits.join(" "), /daily.*export/i);
+});
+
+test("period wording cannot hide per-customer rules, numeric ambiguity, exceptions or automatic actions", () => {
+  for (const request of [
+    "Flag AI spending above $500 per customer",
+    "Flag AI spending per request above $500 per month",
+    "Flag AI spending above $500 per month per customer",
+    "Flag AI spending above $500 per calendar month",
+    "Flag AI spending above $500 every month",
+    "Flag AI spending above $500 monthly",
+    "Flag AI spending per month",
+    "Flag AI spending 10% above $500 per month",
+    "Flag 2 AI spending accounts above $500 per month",
+    "Flag AI spending above $5,000 per month",
+    "Flag AI spending above $500 or $600 per month",
+    "Flag AI spending above $500 per month except trials",
+    "Unless a trial, flag AI spending above $500 per month",
+    "Per customer, flag AI spending above $500 per month",
+    "Never flag AI spending above $500 per month",
+    "Email me when AI spending exceeds $500 per month",
+    "Block AI spending above $500 per month",
+    "Shut down AI spending above $500 a month"
+  ]) {
+    const p = propose(request);
+    assert.equal(p.draft?.checks.spend?.budgetUSD, undefined, request);
+    assert.ok(p.unsupported.length > 0, request);
+    assert.equal(p.approved, false, request);
+  }
+});
 test("unsupported conditions are visible and never converted to a budget from another clause",()=>{
   const p=propose("Alert when revenue drops below $1000 unless the account is a trial and watch AI spend");
   assert.deepEqual(p.unmatchedClauses,[1]);

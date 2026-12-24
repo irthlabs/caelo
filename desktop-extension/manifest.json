@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "caelo",
   "display_name": "Caelo",
-  "version": "0.1.9",
+  "version": "0.1.11",
   "description": "Free local project checks for exposed keys, missing access controls and AI costs. Preview repairs and check your changes without uploading your files.",
   "long_description": "Caelo checks project files for exposed keys, tracked environment files, missing Supabase row-level security and potential AI costs such as requests without rate limits. It reads files locally, never executes project code and masks detected secrets in reports. Ask for a repair plan, review the changes yourself, then rescan to see what remains. Ask for a proposed Caelo Guard monitoring policy in plain English. The five desktop tools leave your project unchanged. Made by Irth Labs.",
   "author": {

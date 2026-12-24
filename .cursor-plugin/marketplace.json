@@ -1,0 +1,16 @@
+{
+  "name": "caelo",
+  "owner": {
+    "name": "Irth Labs"
+  },
+  "metadata": {
+    "description": "Caelo by Irth Labs: free local security scanner"
+  },
+  "plugins": [
+    {
+      "name": "caelo",
+      "source": "plugins/caelo",
+      "description": "Free local security scans for exposed keys, open databases and unguarded AI routes, with repair guidance."
+    }
+  ]
+}

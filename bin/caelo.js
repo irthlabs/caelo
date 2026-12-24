@@ -28,8 +28,11 @@ const USAGE = `usage:
   caelo login            sign in through caelo.sh (optional; scans never need an account)
   caelo account          show your plan, what it includes and your purchases
   caelo guard            check access and show where to open Guard in your browser
-  caelo guard ci [path]  run Caelo Guard in CI (see docs/guard-ci.md; local results print without Guard)
+  caelo guard ci [path]  run Caelo Guard in CI (https://caelo.sh/features#guard; local results print without Guard)
   add --evidence <file>  export the Guard comparison for a Passport
+  caelo guard init       initialize local Guard watch configuration
+  caelo guard baseline   save a Guard baseline for local comparisons
+  caelo guard verify     verify signed Guard run records locally
   caelo guard spend      compare provider.jsonl with app.jsonl locally (see guard spend --help)
   caelo guard watch      run approved business checks (see guard watch --help)
   caelo guard weekly     summarize the last seven days of signed runs
@@ -75,14 +78,14 @@ async function main() {
     process.exitCode = await runRepair(argv);
     return;
   }
-  if (argv[0] === "connect" && argv.length === 2 && argv[1] !== "--json") {
+  if (argv[0] === "connect" && (argv.length === 1 || (argv.length === 2 && argv[1] !== "--json"))) {
     const { connect } = await import("../lib/connect.js");
-    process.exitCode = connect(argv[1]);
+    process.exitCode = connect(argv[1] || "--help");
     return;
   }
-  if (argv[0] === "passport" && argv.length > 1 && argv[1] !== "--json") {
+  if (argv[0] === "passport" && (argv.length === 1 || argv[1] !== "--json")) {
     const { runPassport } = await import("../lib/passport-cli.js");
-    process.exitCode = runPassport(argv.slice(1));
+    process.exitCode = runPassport(argv.length === 1 ? ["--help"] : argv.slice(1));
     return;
   }
   if (argv.includes("--preview-fix") || argv.includes("--apply-fix")) {

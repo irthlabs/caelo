@@ -4,7 +4,7 @@ Review existing evidence on your computer. This reviewer reads JSON from standar
 
 ## Local use
 
-Run from the extracted folder or the source checkout with Node 18 or later. These commands use PowerShell 7. Replace the example revision with the full commit ID from a trusted release record.
+Run from the extracted folder or the source checkout with Node 18 or later. These commands use PowerShell. On macOS or Linux, set `revision=<full commit ID>`, write `"$revision"` in place of `$revision` and use `< file.json` in place of `Get-Content -Raw file.json |`. Replace the example revision with the full commit ID from a trusted release record.
 
 ```powershell
 $revision = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -18,7 +18,7 @@ The template starts incomplete. Save it locally outside version control and popu
 
 ## Combined review
 
-Use a trusted commit ID and keep the input packet private. Run the following from the extracted folder with PowerShell 7. The combined template starts with no passing attestations.
+Use a trusted commit ID and keep the input packet private. Run the following from the extracted folder with PowerShell. The combined template starts with no passing attestations.
 
 ```powershell
 node bin/caelo.js pocket bundle-template --revision $revision | Set-Content -Encoding utf8 bundle.json
@@ -36,7 +36,14 @@ Get-Content -Raw controls.json | node bin/caelo.js pocket controls --json
 Get-Content -Raw semgrep.json | node bin/caelo.js pocket import semgrep --json
 ```
 
-The local HTML report contains no JavaScript, remote fonts or external requests. The expected revision remains visible. Protect the summary as internal information. The 39 checks combine 26 packet checks and 13 human attestations. A native report group adds one extra check. Malformed controls can produce a schema failure. An invalid revision or expired packet stops evaluation before attribution.
+On macOS or Linux, create the report with:
+
+```sh
+node bin/caelo.js pocket bundle-template --revision "$revision" > bundle.json
+node bin/caelo.js pocket bundle --revision "$revision" --html < bundle.json > review.html
+```
+
+The local HTML report contains no JavaScript, remote fonts or external requests. The expected revision, the evidence time you supplied and the time the report was created remain visible. Fields that are not in the template are never read. They are listed as unrecognized and leave the review incomplete. Protect the summary as internal information. The 39 checks combine 26 packet checks and 13 human attestations. A native report group adds one extra check. Malformed controls can produce a schema failure. An invalid revision or expired packet stops evaluation before attribution.
 
 - [Supported native report fields](pocket-import.md)
 - [Human readiness attestations](pocket-controls.md)
@@ -46,17 +53,21 @@ The local HTML report contains no JavaScript, remote fonts or external requests.
 
 Use UTF-8 JSON with unique field names. Duplicate names, invalid UTF-8 and nesting deeper than 128 containers are rejected. Store original reports separately with their trusted origin, collection time and revision. This reviewer never authenticates those records.
 
-In a revision review each SARIF run must supply a nonempty `versionControlProvenance` array. Every entry must provide the expected `revisionId`. Excluded runs are counted separately and cannot cancel results from matching runs. The standalone SARIF summary has no expected revision and covers one supplied document only. Missing or malformed evidence is incomplete. Valid failures in other sections still block approval. For oversized report lists, only the first 16 documents in each list are considered and the extra documents leave coverage incomplete.
+In a revision review each SARIF run must supply a nonempty `versionControlProvenance` array. Every entry must provide the expected `revisionId`. Excluded runs are counted separately and cannot cancel results from matching runs.
+
+Many scanners do not write `versionControlProvenance`. As of 2026-12-24 the SARIF writers in Semgrep, Gitleaks, Trivy and Checkov do not add it, and the last three do not add `invocations` either. An unedited report from those tools cannot pass a revision review. If it lists results, the review needs attention and shows the count. If it lists none, the matching check stays incomplete. Never add these fields by hand to obtain a pass. TruffleHog does not write SARIF.
+
+The standalone SARIF summary has no expected revision and covers one supplied document only. Missing or malformed evidence is incomplete. Valid failures in other sections still block approval. For oversized report lists, only the first 16 documents in each list are considered and the extra documents leave coverage incomplete.
 
 Use `node bin/caelo.js pocket import caelo --json` with a single archived Caelo record on standard input. Archive rows have no authenticated revision or timestamp. Never re-date them or treat a count as proof of a current issue.
 
 ## Evidence policy
 
 - Use schema version 1. Supply the exact 40 or 64 character hexadecimal revision. Set `recordedAt` to the actual collection time in UTC, including milliseconds, such as `2026-12-23T06:34:04.331Z`. The reviewer accepts packets up to 24 hours old. Never refresh the timestamp to reuse old evidence.
-- For the GitHub converter, combine matching GitHub REST response objects under `organization`, `repository`, `branch`, `protection` and `actions`. These correspond to organization details, repository details, the selected branch, classic branch protection and default workflow permissions. Supply the converter output as `github`. Its limit is 1 MiB. Missing fields stay unknown. Check rulesets, bypasses and actual owner coverage separately. Two-factor enforcement alone cannot prove phishing resistance.
+- For the GitHub converter, combine matching GitHub REST response objects under `organization`, `repository`, `branch`, `protection` and `actions`. These correspond to organization details, repository details, the selected branch, classic branch protection and default workflow permissions. Supply the converter output as `github`. Its limit is 1 MiB. Missing fields stay unknown. Check rulesets, bypasses and actual owner coverage separately. Two-factor enforcement alone cannot prove phishing resistance. When the responses name different repositories, owners or branches, every converted status stays unknown.
 - For governance, record `pass`, `fail` or `unknown` for pinned actions, dependency alert handling and app or token access review. Confirm the scope, owner and date separately.
-- For each application and agent control, copy nonnegative integer counts for `passed`, `failed` and `skipped` from the matching CI run. At least one pass is required. A failure blocks approval. Missing, empty or skipped coverage stays incomplete. Review who may read records, tenant boundaries, anonymous denial, administrator permissions, approval for consequential actions, retrieval isolation and secret redaction.
-- Supply up to 16 complete SARIF 2.1.0 objects in `reports`. The packet limit is 8 MiB. The reviewer expects source (CodeQL or Semgrep), secrets (Gitleaks or TruffleHog) and supply chain or configuration evidence (Trivy or Checkov). Tool names are matched exactly without case sensitivity. Caelo reports are also recognized. Native formats vary. Unrecognized producers, missing successful invocations and suppressed results cannot establish a pass. A single report review never certifies the full packet.
+- For each application and agent control, copy nonnegative integer counts for `passed`, `failed` and `skipped` from the matching CI run. At least one pass is required. A failure blocks approval. Missing, empty or skipped coverage stays incomplete. So does a record with any other count, such as `errors`. Review who may read records, tenant boundaries, anonymous denial, administrator permissions, approval for consequential actions, retrieval isolation and secret redaction.
+- Supply up to 16 complete SARIF 2.1.0 objects in `reports`. The packet limit is 8 MiB. The reviewer expects source (CodeQL or Semgrep), secrets (Gitleaks or TruffleHog) and supply chain or configuration evidence (Trivy or Checkov). Tool names are matched exactly without case sensitivity. `Semgrep OSS` and `Semgrep PRO` count as Semgrep. A run that states its own end time must have finished within the same 24 hours. Caelo reports are also recognized. Native formats vary. Unrecognized producers, missing successful invocations and suppressed results cannot establish a pass. A single report review never certifies the full packet.
 - Independently confirm producer identity, revision, timestamps, coverage and artifact integrity. The reviewer checks declared packet metadata and rejects conflicting SARIF revision IDs. It cannot authenticate declarations or detect every omitted rule or result.
 
 Exit codes are 0 for supplied evidence passed, 1 for review required, 2 for incomplete or invalid evidence and 64 for invalid usage. A failure takes precedence over gaps. Preserve both in your release decision.

@@ -503,15 +503,16 @@ test("a signed-in terminal fetches its grant, sends digests only, and falls back
   // No purchase found, or the server fails: the pasted grant still works.
   for (const [status, message] of [[404, /No purchase of this plan was found for alice/], [500, /try later/]]) {
     assert.equal((await run(["--undo"])).code, 0);
-    answer = () => [status, { error: "x", message: "try later" }];
+    answer = () => [status, { error: status === 404 ? "order_not_found" : "unavailable", message: "try later" }];
     const pasted = await run(["--apply", "--include", "2"], { input: grant(digest) + "\n" });
     assert.equal(pasted.code, 0, pasted.err);
     assert.match(pasted.err, message);
     assert.match(pasted.err, /Paste the grant/);
     assert.match(pasted.err, /Already purchased\? Run caelo login/);
   }
+  // After a paid apply the included attack checks are asked for with the same digest (the server refuses them here).
   for (const r of requests) {
-    assert.equal(r.url, "/api/fixes/cli/grant");
+    assert.match(r.url, /^\/api\/fixes\/cli\/(?:grant|attack-pack)$/);
     assert.deepEqual(Object.keys(r.body), ["claimDigest"]);
     assert.match(r.body.claimDigest, /^[a-f0-9]{64}$/);
     assert.equal(r.auth, "Bearer " + token);

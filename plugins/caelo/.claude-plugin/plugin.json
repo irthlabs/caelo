@@ -1,6 +1,6 @@
 {
   "name": "caelo",
-  "version": "0.1.9",
+  "version": "0.1.11",
   "description": "Scan local code with Caelo. Use /caelo:pocket to review a sanitized summary of existing security evidence for one commit.",
   "author": {
     "name": "Irth Labs",
@@ -27,11 +27,11 @@
     ]
   },
   "mcpServers": {
-    "scanner": {
+    "caelo": {
       "command": "npx",
       "args": [
         "-y",
-        "caelo",
+        "caelo@0.1.11",
         "--mcp"
       ]
     }

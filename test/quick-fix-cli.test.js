@@ -26,7 +26,7 @@ test("actual CLI previews locally, accepts only a signed stdin grant and checks 
   git("init", "-q");
   fs.writeFileSync(path.join(repo, "readme"), "ordinary content");
   git("add", "readme");
-  assert.doesNotMatch(cli(["."]).stdout, /Quick Fix|Health Check/);
+  assert.doesNotMatch(cli(["."]).stdout, /Quick Fix/, "no repair is sold when there is nothing to repair");
   const envFile = path.join(repo, ".env");
   fs.writeFileSync(envFile, "DATABASE_PASSWORD=unitTestLocalValue3498\n");
   assert.match(cli(["."]).stdout, /\$39 Quick Fix/);

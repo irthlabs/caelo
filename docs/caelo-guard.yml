@@ -28,9 +28,10 @@ jobs:
           if git cat-file -e "${BASE_SHA:-none}^{commit}" 2>/dev/null; then
             git worktree add --detach "$RUNNER_TEMP/caelo-base" "$BASE_SHA"
           fi
-          npx --yes caelo@latest guard ci . --base "$RUNNER_TEMP/caelo-base" --comment "$RUNNER_TEMP/caelo-comment.md"
+          npx --yes caelo@latest guard ci . --base "$RUNNER_TEMP/caelo-base" --comment "$RUNNER_TEMP/caelo-comment.md" --fail-on-new-critical
       - name: Comment on the pull request
-        if: github.event_name == 'pull_request'
+        # Also when the step above failed: that is when there is something to say.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

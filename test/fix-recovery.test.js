@@ -424,3 +424,22 @@ test("13: a renamed or moved folder keeps its purchase and its undo; a copy has 
   undo(p.root, { dir: p.dir });
   assert.deepEqual(p.snapshot(), start);
 });
+
+test("first use after a project change respects the local offer retention window", (t) => {
+  for (const days of [89, 91]) {
+    const p = bought(t);
+    const old = new Date(Date.now() - days * 86400_000);
+    for (const name of fs.readdirSync(p.dir).filter((n) => n.startsWith("fix-offer-")))
+      fs.utimesSync(path.join(p.dir, name), old, old);
+    fs.appendFileSync(p.at("src/pay.js"), "// unrelated change\n");
+    const before = p.snapshot();
+    if (days === 89) {
+      assert.equal(p.apply().rolledBack, false);
+      assert.match(p.read("src/pay.js"), /process\.env\.STRIPE_SECRET_KEY/);
+      undo(p.root, { dir: p.dir });
+    } else {
+      assert.throws(p.apply, /90 days.*contact arthi@irthlabs.com before buying again/);
+    }
+    assert.deepEqual(p.snapshot(), before);
+  }
+});

@@ -1,6 +1,37 @@
 # Changelog
 
-## 0.1.9 (release candidate)
+## 0.1.11
+
+Guard:
+
+- Guard no longer looks like it passed when it checked nothing. The job now turns red and the summary says why: the plan ended, the token is wrong, the repository was renamed, caelo.sh could not be reached, or there was nothing to compare.
+- If you copied the Guard workflow before 0.1.11, copy it again from the setup page. The old one stays green.
+- `caelo account` and `caelo guard` recognize a Caelo Pocket subscription.
+
+Quick Fix:
+
+- A new finding no longer blocks the repairs you already bought. Caelo applies those and names what it left out.
+- Caelo says when a purchase was refunded.
+- When a repair is rolled back, Caelo says that the purchase is still good and what to do next.
+
+Scans:
+
+- Every report now lists what the free scan did not check. A clean result is not proof that an app is safe.
+- The free scan reports short private keys (EC P-256 and Ed25519). It used to skip them as examples.
+- Large binary files no longer make a scan incomplete. The paid checks read lockfiles up to 20 MB.
+
+Pocket:
+
+- `caelo pocket` reviews existing release evidence for one commit offline. Reports that list problems without naming a commit need review and show their counts.
+- Old scans, extra outcomes, unread fields and settings from two repositories cannot pass.
+
+## 0.1.10
+
+- Quick Fix can search older saved previews for a purchase. If you stop the search, the CLI explains how to retrieve your activation code before paying again.
+- If the original plan is missing or has expired, the CLI directs you to the original folder, computer and support contact. A partial repair explains how to review the remaining changes under the same purchase.
+- Guard understands explicit daily and monthly spending windows when drafting a policy. Check that the supplied export covers the requested window.
+
+## 0.1.9
 
 - Run `caelo connect --help` to choose a local MCP settings format. Caelo prints settings for review without editing your client or approving any tools.
 - Terminal login requires an interactive session and shows the code expiry. Guard setup stays in the signed-in browser. Account checks show confirmed repository capacity and keep Quick Fix orders visible when Guard cannot be confirmed.
