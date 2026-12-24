@@ -16,7 +16,7 @@ Free local security CLI and MCP server. Fixed patterns inspect your project file
 
 ![Caelo scanning a synthetic demo project](./docs/assets/caelo-demo.gif)
 
-[Quickstart](#quickstart) | [Checks and measured limitations](#what-it-checks) | [Contribute](./CONTRIBUTING.md) | [Star on GitHub](https://github.com/irthlabs/caelo)
+[Quickstart](#quickstart) | [Add to your AI tool](#add-caelo-to-your-ai-tool) | [Checks and measured limitations](#what-it-checks) | [Contribute](./CONTRIBUTING.md) | [Star on GitHub](https://github.com/irthlabs/caelo)
 
 [![npm version](https://img.shields.io/npm/v/caelo)](https://www.npmjs.com/package/caelo)
 [![license](https://img.shields.io/npm/l/caelo)](LICENSE)
@@ -24,23 +24,31 @@ Free local security CLI and MCP server. Fixed patterns inspect your project file
 
 The first run of `npx` may download the package. Once installed, Caelo reads files as data without running your app, calling an AI model or uploading source. Matched keys are redacted in reports.
 
-## Caelo Pocket
+## Add Caelo to your AI tool
 
-[Review existing security evidence](./docs/pocket-review.md) for a specific commit. Pocket separates failed controls from missing records, summarizes supported reports locally and produces a printable HTML review. It does not run a live assessment.
+Click a button, or run one line. Then ask your assistant to *"scan this project with Caelo"*.
 
-The **Pocket tier** costs **$999/month** and includes Guard for up to five repositories. [Check plan availability](https://caelo.sh/pocket). You can use the offline reviewer and manual summary skill without a subscription.
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Caelo-0098FF?style=flat-square)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522caelo%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522caelo%2522%252C%2522--mcp%2522%255D%257D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_Caelo-24bfa5?style=flat-square)](https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522caelo%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522caelo%2522%252C%2522--mcp%2522%255D%257D)
+[![Add to LM Studio](https://files.lmstudio.ai/deeplink/mcp-install-light.svg)](https://lmstudio.ai/install-mcp?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0%3D)
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=caelo&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22caelo%22%2C%22--mcp%22%5D%7D)
+[![Install in Goose](https://goose-docs.ai/img/extension-install-dark.svg)](https://goose-docs.ai/extension?cmd=npx&arg=-y&arg=caelo&arg=--mcp&id=caelo&name=Caelo&description=Free%20local%20security%20scanner)
 
-Get the [local reviewer and checksum](https://caelo.sh/pocket#start) or read a [sample report](https://caelo.sh/reports/pocket-example). Extract the ZIP and run `node check-install.mjs` with Node.js 18 or newer.
+| Tool | Install |
+|---|---|
+| Claude Code | `claude plugin marketplace add irthlabs/caelo` then `claude plugin install caelo@caelo` |
+| Codex | `codex plugin marketplace add irthlabs/caelo` then `codex plugin add caelo@caelo` |
+| Copilot CLI | `copilot plugin marketplace add irthlabs/caelo` then `copilot plugin install caelo@caelo` |
+| Gemini CLI | `gemini extensions install https://github.com/irthlabs/caelo` |
+| Claude Desktop | Open [`caelo.mcpb`](desktop-extension/caelo.mcpb) from Settings, Extensions |
+| Everything else | `npx -y caelo --mcp` as a stdio server. [Settings for more than 20 tools](docs/install.md) |
 
-To add the manual summary skill to a project, select your assistant when prompted. This installs the instructions only. Use the local reviewer to create the summary. Skip Eve for now because its installer removes the manual invocation setting.
+Every option runs the same free scanner on your computer. No account or API key.
 
-```sh
-npx skills@1.12.2 add https://github.com/irthlabs/caelo/tree/master/plugins/caelo/skills/pocket --copy --no-telemetry
-```
+[![Caelo MCP server score on Glama](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo/badges/score.svg)](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo)
 
-Claude Code users can instead load the included plugin from the extracted folder with `claude --plugin-dir ./plugins/caelo`. Enable only one Caelo plugin. Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
-
-From this source checkout, build the local reviewer with `node scripts/build-pocket-preview.mjs ./pocket-dist`. Run `node ./pocket-dist/check-install.mjs` to verify the files and test the reviewer.
+Browse the server's tools and quality score on [Glama](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo), or try it there before you install.
 
 ## What the output looks like
 
@@ -220,52 +228,7 @@ or any MCP client. This build exposes five read-only tools.
 
 Run `caelo connect --help` from a persistent installation to see the available settings formats. For example, `caelo connect cursor` prints a local MCP configuration. Review and merge only the Caelo entry into your client's settings. The paths are specific to this computer. Caelo does not edit settings or grant permissions. Local MCP tools work without a Caelo account. Never give a model your password, terminal code, recovery code or paid grant.
 
-**Cursor** (one click):
-
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](cursor://anysphere.cursor-deeplink/mcp/install?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0=)
-
-**Claude Code** (one line):
-
-```bash
-claude mcp add --transport stdio --scope user caelo -- npx -y caelo --mcp
-```
-
-**Claude Code plugin** (bundles the scanner, a `/caelo:scan` command, and the skill in one install):
-
-```bash
-claude plugin marketplace add irthlabs/caelo
-claude plugin install caelo@caelo
-```
-
-Then run `/caelo:scan` in any project, or just ask for a security check.
-
-**Claude Desktop** (no terminal): download [`desktop-extension/caelo.mcpb`](desktop-extension/caelo.mcpb) and open it from Claude Desktop, Settings, Extensions. See [`desktop-extension/`](desktop-extension/).
-
-**Any MCP client** (add to your MCP config):
-
-```json
-{
-  "mcpServers": {
-    "caelo": {
-      "command": "npx",
-      "args": ["-y", "caelo", "--mcp"]
-    }
-  }
-}
-```
-
-Then ask: *"roast this project for security issues"*.
-
-On Windows, if your MCP client can't find `npx`, set `"command": "cmd"` and `"args": ["/c", "npx", "-y", "caelo", "--mcp"]`.
-
-**Continue.dev** uses YAML. Add to your `config.yaml`:
-
-```yaml
-mcpServers:
-  - name: caelo
-    command: npx
-    args: ["-y", "caelo", "--mcp"]
-```
+[Add Caelo to your AI tool](#add-caelo-to-your-ai-tool) has the one-click buttons. [The install guide](docs/install.md) has the exact settings for each client, including Windows.
 
 ## Use it as a Claude Code skill
 
@@ -294,6 +257,24 @@ repos:
 ```
 
 The v0.1.6 hook runs `npx -y caelo@0.1.6 .`, so its executable version agrees with the reviewed hook revision.
+
+## Caelo Pocket
+
+[Review existing security evidence](./docs/pocket-review.md) for a specific commit. Pocket separates failed controls from missing records, summarizes supported reports locally and produces a printable HTML review. It does not run a live assessment.
+
+The **Pocket tier** costs **$999/month** and includes Guard for up to five repositories. [Check plan availability](https://caelo.sh/pocket). You can use the offline reviewer and manual summary skill without a subscription.
+
+Get the [local reviewer and checksum](https://caelo.sh/pocket#start) or read a [sample report](https://caelo.sh/reports/pocket-example). Extract the ZIP and run `node check-install.mjs` with Node.js 18 or newer.
+
+To add the manual summary skill to a project, select your assistant when prompted. This installs the instructions only. Use the local reviewer to create the summary. Skip Eve for now because its installer removes the manual invocation setting.
+
+```sh
+npx skills@1.12.2 add https://github.com/irthlabs/caelo/tree/master/plugins/caelo/skills/pocket --copy --no-telemetry
+```
+
+Claude Code users can instead load the included plugin from the extracted folder with `claude --plugin-dir ./plugins/caelo`. Enable only one Caelo plugin. Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
+
+From this source checkout, build the local reviewer with `node scripts/build-pocket-preview.mjs ./pocket-dist`. Run `node ./pocket-dist/check-install.mjs` to verify the files and test the reviewer.
 
 ## Show it off
 

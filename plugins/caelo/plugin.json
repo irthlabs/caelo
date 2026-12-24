@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "caelo",
+  "version": "0.1.9",
+  "description": "Free local security scans for exposed keys, open databases and unguarded AI routes, with repair guidance.",
+  "author": {
+    "name": "Irth Labs",
+    "url": "https://www.irthlabs.com"
+  },
+  "homepage": "https://caelo.sh",
+  "repository": "https://github.com/irthlabs/caelo",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "scanner",
+    "mcp",
+    "secrets",
+    "supabase",
+    "firebase"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Caelo",
+        "shortDescription": "Free local security scanning",
+        "developerName": "Irth Labs",
+        "category": "Security",
+        "capabilities": [
+          "Read"
+        ],
+        "defaultPrompt": "Scan this project locally with Caelo and explain the findings."
+      }
+    }
+  }
+}

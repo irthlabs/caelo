@@ -1,0 +1,20 @@
+{
+  "name": "caelo",
+  "interface": {
+    "displayName": "Caelo"
+  },
+  "plugins": [
+    {
+      "name": "caelo",
+      "source": {
+        "source": "local",
+        "path": "./plugins/caelo"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Security"
+    }
+  ]
+}

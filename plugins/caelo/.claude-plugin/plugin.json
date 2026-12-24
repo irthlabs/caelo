@@ -27,11 +27,11 @@
     ]
   },
   "mcpServers": {
-    "scanner": {
+    "caelo": {
       "command": "npx",
       "args": [
         "-y",
-        "caelo",
+        "caelo@0.1.10",
         "--mcp"
       ]
     }
