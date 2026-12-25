@@ -340,7 +340,7 @@ test("a large data file is passed over only when Git itself would ignore it", ()
   renameSync(path.join(renamed, "Export.json"), path.join(renamed, "x"));
   renameSync(path.join(renamed, "x"), path.join(renamed, "export.json"));
   // Where names differ by case, Git no longer knows this file; everywhere else it is the tracked one.
-  assert.equal(status(renamed), /^[MD]? ?D /.test(execFileSync("git", ["-C", renamed, "status", "--porcelain", "-uno"], { encoding: "utf8" })) ? "completed" : "partial");
+  assert.equal(status(renamed), /^.D /.test(execFileSync("git", ["-C", renamed, "status", "--porcelain", "-uno"], { encoding: "utf8" })) ? "completed" : "partial");
 });
 
 test("a .env file that Git tracks or does not ignore is reported", () => {
@@ -547,6 +547,11 @@ test("the Claude Desktop extension holds exactly the files of this version", () 
     .filter((e) => e.isFile()).map((e) => path.relative(root, path.join(e.parentPath ?? e.path, e.name)).split(path.sep).join("/")))
     .filter((f) => !left.has(f) && (!f.startsWith("docs/") || /^docs\/(?:guard-[^/]*\.(?:md|mjs|yml)|caelo-guard\.yml)$/.test(f)));
   assert.deepEqual([...packed.keys()].filter((f) => f !== "manifest.json").sort(), [...own, "README.md", "LICENSE", "package.json"].sort());
+  // The README on GitHub can get new wording without a new build. The plans and their prices cannot.
+  const plans = (text) => text.split("\n").filter((line) => /^\|.*US\$\d/.test(line));
+  assert.equal(plans(packed.get("README.md")).length, 3);
+  assert.deepEqual(plans(packed.get("README.md")), plans(read("README.md").replaceAll("\r\n", "\n")));
+  packed.delete("README.md");
   for (const [name, text] of packed)
     assert.ok(text === read(name === "manifest.json" ? "desktop-extension/manifest.json" : name).replaceAll("\r\n", "\n"), `${name} in caelo.mcpb is from another build: repack it`);
 });
