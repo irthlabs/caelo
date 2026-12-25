@@ -12,7 +12,7 @@ Ejecuta el comando desde la carpeta del proyecto. El punto (`.`) indica la carpe
 
 Caelo es un CLI de seguridad local y servidor MCP gratuito de Irth Labs. Tiene licencia MIT y requiere Node.js 18 o posterior. Inspecciona archivos mediante reglas fijas, sin subir código fuente ni llamar a un modelo de IA. La primera ejecución con npx puede descargar el paquete desde npm.
 
-![Caelo analizando un proyecto de prueba sintético](./docs/assets/caelo-demo.gif)
+https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
 
 ## Inicio rápido
 

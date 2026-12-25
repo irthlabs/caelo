@@ -14,7 +14,7 @@ Run this from your project folder. The dot tells Caelo to scan the current direc
 
 Free local security CLI and MCP server. Fixed patterns inspect your project files without uploading source code. Node.js 18 or later. MIT licensed.
 
-![Caelo scanning a synthetic demo project](./docs/assets/caelo-demo.gif)
+https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
 
 [Quickstart](#quickstart) | [Add to your AI tool](#add-caelo-to-your-ai-tool) | [Checks and measured limitations](#what-it-checks) | [Contribute](./CONTRIBUTING.md) | [Star on GitHub](https://github.com/irthlabs/caelo)
 
