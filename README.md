@@ -247,7 +247,7 @@ Fail a pull request when Caelo finds something critical:
 ```yaml
 - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
   with: { persist-credentials: false }
-- run: npx --yes caelo@0.1.11 .
+- run: npx --yes caelo@0.1.12 .
 ```
 
 ## Use it as a pre-commit hook
@@ -266,21 +266,17 @@ The v0.1.6 hook runs `npx -y caelo@0.1.6 .`, so its executable version agrees wi
 
 ## Caelo Pocket
 
-[Review existing security evidence](./docs/pocket-review.md) for a specific commit. Pocket separates failed controls from missing records, summarizes supported reports locally and produces a printable HTML review. It does not run a live assessment.
+**Caelo Pocket** costs **$999/month** and includes Guard for up to five repositories. It adds a review of each release. `caelo pocket release` reads the repository's GitHub settings, runs every Caelo check on the checked-out commit and lists what failed and what still needs evidence, as text, JSON or a printable HTML report. It does not test a running app, and a passing review does not prove that the application is secure.
 
-The **Pocket tier** costs **$999/month** and includes Guard for up to five repositories. [Check plan availability](https://caelo.sh/pocket). You can use the offline reviewer and manual summary skill without a subscription.
+The release tools are part of the paid plan. They are not in this package or this repository. Caelo downloads them from caelo.sh while the plan is active and checks their signature before it runs them. Your code and your GitHub token are not sent to caelo.sh. [Check plan availability](https://caelo.sh/pocket) or read a [sample report](https://caelo.sh/reports/pocket-example).
 
-Get the [local reviewer and checksum](https://caelo.sh/pocket#start) or read a [sample report](https://caelo.sh/reports/pocket-example). Extract the ZIP and run `node check-install.mjs` with Node.js 18 or newer.
-
-To add the manual summary skill to a project, select your assistant when prompted. This installs the instructions only. Use the local reviewer to create the summary. Skip Eve for now because its installer removes the manual invocation setting.
+The manual summary skill is instructions only and works with the JSON from a review. Select your assistant when prompted. Skip Eve for now because its installer removes the manual invocation setting.
 
 ```sh
 npx skills@1.12.2 add https://github.com/irthlabs/caelo/tree/master/plugins/caelo/skills/pocket --copy --no-telemetry
 ```
 
-Claude Code users can instead load the included plugin from the extracted folder with `claude --plugin-dir ./plugins/caelo`. Enable only one Caelo plugin. Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
-
-From this source checkout, build the local reviewer with `node scripts/build-pocket-preview.mjs ./pocket-dist`. Run `node ./pocket-dist/check-install.mjs` to verify the files and test the reviewer.
+Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
 
 ## Show it off
 

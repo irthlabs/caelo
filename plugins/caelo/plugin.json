@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "caelo",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Free local security scans for exposed keys, open databases and unguarded AI routes, with repair guidance.",
   "author": {
     "name": "Irth Labs",

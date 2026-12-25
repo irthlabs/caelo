@@ -167,6 +167,13 @@ test("offers appear only in an interactive terminal, after the results, and neve
   for (const options of [{}, { terminal: true, env: { CI: "true" } }, { terminal: true, env: { GITHUB_ACTIONS: "true" } }]) assert.equal((await s.run(["."], options)).out, plain.out);
   const json = await s.run([".", "--json"], { terminal: true });
   assert.doesNotThrow(() => JSON.parse(json.out));
+  // Enter means not now: the question rests for a week. Turning offers on again brings it back at once.
+  assert.equal((await s.run(["."], { terminal: true })).out, plain.out, "not asked again right after");
+  const settings = path.join(path.dirname(s.sessionFile), "settings.json"), saved = JSON.parse(fs.readFileSync(settings, "utf8"));
+  assert.notEqual(saved.prompts, false);
+  fs.writeFileSync(settings, JSON.stringify({ ...saved, askedAt: saved.askedAt - 8 * 86400 }), { mode: 0o600 });
+  assert.match((await s.run(["."], { terminal: true, input: "\n" })).out, /Sign in now/, "asked again after a week");
+  await s.run(["prompts", "on"]);
   const yes = await s.run(["."], { terminal: true, input: "y\n" });
   assert.equal(yes.code, 1, "signing in keeps the scan's exit code");
   assert.match(yes.out, /Signed in as alice/);

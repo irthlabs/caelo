@@ -15,7 +15,7 @@ const USAGE = `usage:
   caelo connect <client> print local MCP settings (caelo connect --help lists clients)
   caelo passport <path>  create a signed, local release history (see caelo passport --help)
   caelo --mcp            run as an MCP server over stdio
-  caelo pocket --help    review existing security evidence offline
+  caelo pocket release   review a release before you ship it (Caelo Pocket plan; see caelo pocket --help)
   caelo fix [path]       review and approve repairs for this project
   caelo undo [path]      undo the last repair for this project
   caelo --fix <path>     preview repairs as diffs; writes nothing to the project
@@ -69,8 +69,8 @@ async function main() {
   // Keep "caelo pocket" and "caelo pocket --json" available for existing project folders.
   const folderForm = argv.length === 1 || (argv[1]?.startsWith("-") && !["-h", "--help"].includes(argv[1]));
   if (argv[0] === "pocket" && !(folderForm && statSync("pocket", { throwIfNoEntry: false })?.isDirectory())) {
-    const { runPocketReview } = await import("../lib/pocket-review.js");
-    process.exitCode = await runPocketReview(argv.slice(1));
+    const { runPocket } = await import("../lib/pocket-cli.js");
+    process.exitCode = await runPocket(argv.slice(1));
     return;
   }
   if (isRepairCommand(argv)) {
@@ -159,13 +159,13 @@ async function main() {
     return;
   }
   const { eligibleFix } = await import("../lib/quick-fix.js");
-  const { afterScan, offersEnabled } = await import("../lib/after-scan.js");
+  const { afterScan, guardOfferHere, offersEnabled } = await import("../lib/after-scan.js");
   const offers = offersEnabled();
   const quickFix = eligibleFix(result)?.enrollment;
   const { loadFixers } = await import("../lib/fix/load.js");
   const { fixableCount } = await import("../lib/fix/engine.js");
   const fixable = fixableCount(root, result, await loadFixers());
-  console.log(formatReport(result, { footer: true, quickFix, offers, fixable }));
+  console.log(formatReport(result, { footer: true, quickFix, offers, guardOffer: guardOfferHere(), fixable }));
   // Interactive terminals only. Never changes the exit code set above.
   if (offers) await afterScan(result, { offered: quickFix === true });
 }

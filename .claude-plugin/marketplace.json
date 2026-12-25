@@ -9,7 +9,7 @@
     {
       "name": "caelo",
       "source": "./plugins/caelo",
-      "description": "Scan local code with Caelo. Use /caelo:pocket to review a sanitized summary of existing security evidence for one commit.",
+      "description": "Scan local code with Caelo. Use /caelo:pocket to summarize the sanitized result of a Caelo Pocket release review.",
       "category": "security",
       "tags": [
         "security",

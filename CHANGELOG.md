@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.12
+
+Pocket:
+
+- `caelo pocket release` reviews a commit before you ship it. It reads the repository's GitHub settings, runs every Caelo check on the code and lists what failed and what still needs evidence. `caelo pocket guide` explains the evidence your team can add.
+- The Pocket tools are now part of the paid plan. Caelo downloads them from caelo.sh while the plan is active. The offline reviewer that shipped in 0.1.11 is no longer in this package.
+
+Offers:
+
+- A clean scan and a finished repair can end with one line about Caelo Guard. It is the same for every project and says nothing about what paid checks would find. `caelo prompts off` hides it.
+- If you answer the sign-in question with Enter, Caelo waits a week before it asks again.
+
 ## 0.1.11
 
 Guard:
