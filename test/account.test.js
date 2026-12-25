@@ -200,7 +200,7 @@ test("at most one Caelo upgrade note per run, tied to the finding, and none with
   assert.equal(offers((await s.run(["."], { terminal: true })).out), 0, "subscribers, and everyone while Guard is not on sale, see none");
   const scan = (severity, ruleId) => ({ status: "completed", findings: [{ severity, ruleId }] });
   assert.match(guardNote(scan("high", "supabase.rls-not-enabled")), /checks SQL changes in one GitHub repository/);
-  assert.match(guardNote(scan("high", "x.y")), /Each additional repository is US\$99\/month/);
+  assert.match(guardNote(scan("high", "x.y")), /Additional repositories at US\$99\/month are planned and not on sale yet/);
   assert.equal(guardNote(scan("medium", "supabase.public-read-policy")), null);
   assert.equal(guardNote({ ...scan("high", "x.y"), status: "partial" }), null);
 });
@@ -360,5 +360,41 @@ test("a mismatched account cannot display another user's orders or Guard access"
     const state = await s.run([command]);
     assert.equal(state.code, 2);
     assert.doesNotMatch(state.all, /order_other|Plan: Caelo Guard|Open Caelo Guard/);
+  }
+});
+
+
+test("Pocket account displays verified five-repository tier and included Guard", async (t) => {
+  const s = await setup(t);
+  s.seed();
+  const pocket = { ...GUARD, tier: "pocket",
+    guard: { ...GUARD.guard, baseRepos: 5, maxRepos: 5, addonRepos: 0 },
+    pocket: { plan: "pocket", state: "active", paidUntil: GUARD.guard.paidUntil, renews: true,
+      amountMinor: 99900, baseRepos: 5, includesGuard: true } };
+  s.routes.account = () => [200, pocket];
+  const result = await s.run(["account"]);
+  assert.equal(result.code, 0, result.all);
+  assert.match(result.out, /Caelo Pocket \(US\$999\/month\)/);
+  assert.match(result.out, /Five GitHub repositories included/);
+  assert.match(result.out, /Caelo Guard included/);
+  assert.doesNotMatch(result.out, /retained|additional repository|249/);
+  assert.equal((await s.run(["guard"])).code, 0);
+  for (const bad of [
+    { ...pocket, guard: { ...pocket.guard, state: "unconfirmed" } },
+    { ...pocket, pocket: { ...pocket.pocket, state: "none" } },
+    { ...pocket, pocket: { ...pocket.pocket, paidUntil: 1 } },
+    { ...pocket, pocket: { ...pocket.pocket, includesGuard: false } },
+    { ...pocket, pocket: { ...pocket.pocket, amountMinor: 24900 } },
+    { ...pocket, guard: { ...pocket.guard, maxRepos: 6 } },
+    { ...pocket, pocket: { ...pocket.pocket, plan: "guard" } },
+    { ...pocket, pocket: { ...pocket.pocket, paidUntil: pocket.pocket.paidUntil + 1 } },
+    { ...pocket, pocket: { ...pocket.pocket, renews: false } },
+    { ...pocket, tier: "free" },
+  ]) {
+    s.routes.account = () => [200, bad];
+    const rejected = await s.run(["account"]);
+    assert.equal(rejected.code, 2, rejected.all);
+    assert.doesNotMatch(rejected.out, /Plan: Caelo Pocket/);
+    assert.equal((await s.run(["guard"])).code, 2);
   }
 });

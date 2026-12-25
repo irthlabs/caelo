@@ -1,16 +1,33 @@
 # Caelo Guard in CI
 
-Status: implemented locally. Confirm the published CLI and payment activation before setting up a customer repository.
-
 `caelo guard ci` runs Caelo Guard inside the subscriber's own GitHub Actions. The scan runs on the CI machine, so
 Caelo never receives the code. caelo.sh is asked one question per run: is Guard on for this token and repository.
 
 ## Setup (what the subscriber does)
 
 1. On caelo.sh, open Caelo Guard (account page, or `caelo guard` in a signed-in terminal). The setup page makes one
-   token per repository. Guard costs US$249/month for one repository. Each additional repository costs US$99/month.
+   token per repository. Guard costs US$249/month for one repository. Additional repositories at US$99/month are
+   planned and not on sale yet.
 2. Add the token as the repository secret `CAELO_GUARD_TOKEN`. Optional: `CAELO_SLACK_WEBHOOK`, `CAELO_ALERT_URL`.
+   If the repository uses Dependabot, add the same token under Settings, Secrets and variables, Dependabot. GitHub
+   does not give Actions secrets to Dependabot pull requests.
 3. Add [`caelo-guard.yml`](caelo-guard.yml) as `.github/workflows/caelo-guard.yml` and push.
+4. Open the Actions tab and check that the Caelo Guard job ran. In the branch protection rules or ruleset of your
+   default branch, make the `guard` check required. Then a pull request cannot merge while the check is red or missing.
+
+## What green and red mean
+
+- Green: Guard was on, both versions were scanned completely, and no new critical finding was confirmed. Problems that
+  were already there do not turn the job red. The job summary counts them and the job log lists them. Fix those first.
+- Red with a new critical finding: open the job summary or the pull request comment for the fix prompt.
+- Red with "did not check this run" or "could not compare this run": Guard could not do its job. Read the reason, fix
+  it and run the job again. The next push is compared only with the commit before it, so a skipped run is not caught up.
+- The very first push of a new repository has no earlier commit to compare with, so that run is red. Review the
+  findings it lists. The next push is compared normally.
+- A text file over 1.5 MB is never read. If it is the same in both versions, the run continues and the job summary says
+  that its content is unchecked. If the change adds or edits such a file, Guard cannot compare and the run is red.
+- No run at all: Caelo cannot see or report a job that never started, for example when Actions is disabled, the
+  workflow file was removed or the default branch rule no longer matches. A required check is what catches this.
 
 ## What a run does
 
@@ -21,7 +38,8 @@ Caelo never receives the code. caelo.sh is asked one question per run: is Guard 
   The list goes to the job summary and, for a pull request, to a comment file that the workflow posts with `gh`.
 - Alerts (only when something is new): Slack text and an HTTPS JSON post with counts, repository, branch, commit
   and run link. Never paths, rule text, values or code.
-- A confirmed comparison requires completed scans of both checkouts. With a missing or partial baseline the report
+- A confirmed comparison requires completed scans of both checkouts. The one exception is a large text file that is
+  identical in both, as described above. With a missing or partial baseline the report
   labels findings for review, exports unknown regression counts and sends no new-finding alerts.
 - The job summary groups current findings, confirmed new findings and matched existing findings into credential
   exposure, database access, AI cost and reliability, and other checks. These categories describe the active rule
@@ -38,7 +56,8 @@ Caelo never receives the code. caelo.sh is asked one question per run: is Guard 
   unexpected service responses cannot pass this strict gate. Exit 0 requires Guard access and a completed comparison
   with no new critical findings. Without this flag incomplete coverage remains visible in the local report.
 - With Guard off (no token, a fork pull request, an ended subscription, caelo.sh unreachable): the local report
-  prints and one line says why Guard features are off. Advisory mode exits 0; strict mode exits 2. Requested local
+  prints, and the log, the job summary and a GitHub notice say that Guard did not check this run and why. Strict mode,
+  which the example workflow uses, exits 2. Without a gate option the run is advisory and exits 0. Requested local
   evidence records unavailable comparison and null regression counts. Service error details are withheld because
   responses could contain credentials.
 
@@ -101,13 +120,13 @@ both inputs, or stop a provider from spending money. Schedule it after your expo
 
 ## Fork pull requests and strict checks
 
-The example workflow uses `pull_request` and advisory mode. Fork pull requests do not receive repository secrets,
-so Caelo prints the local report without contacting the Guard service or sending alerts. Do not supply a token to
-untrusted fork code or switch to `pull_request_target` to bypass this restriction.
+The example workflow uses `pull_request` and `--fail-on-new-critical`. Fork pull requests do not receive repository
+secrets, so Caelo prints the local report without contacting the Guard service or sending alerts, and the job exits 2
+even if the local scan finds nothing. Do not supply a token to untrusted fork code or switch to `pull_request_target`
+to bypass this restriction.
 
-Add `--fail-on-new-critical` to the command when an indeterminate result should fail the job. On a fork pull request
-without a token that command exits 2, even if the local scan finds nothing. Keep the fork job advisory if it must
-run without secrets; a passing advisory job does not prove that Guard completed its comparison. A required strict
+If a public repository must show green on fork pull requests, use a separate advisory job for forks, without a gate
+option. A passing advisory job does not prove that Guard completed its comparison. A required strict
 check must run in a trusted context with Guard access and a completed baseline comparison.
 
 ## Review ownership and local evidence
@@ -130,8 +149,8 @@ It excludes code, file paths, secret values and repository identity. Unknown cou
 - `POST /api/fixes/guard/setup/start` `{grant}`: checks the Ed25519 grant (signature, `v`, `iss`, `aud`, `kid`,
   `exp`, `iat`), accepts each `jti` once, confirms Guard with Polar, and returns a 30 minute setup session.
 - `POST /api/fixes/guard/repos`, `/guard/repos/add`, `/guard/repos/remove`: list, add (or rotate the token of) and
-  remove repositories. Cookie or setup session, caelo.sh Origin only. At most 5 per account, enforced in one SQL
-  statement. A new token is made only while Guard is active.
+  remove repositories. Cookie or setup session, caelo.sh Origin only. The account's confirmed capacity (one with Guard, five with Pocket) is enforced in
+  one SQL statement. A new token is made only while Guard is active.
 - `POST /api/fixes/guard/ci` `{repository}`: bearer CI token only, refused with any Origin. The token must belong to
   that repository, and Guard must be active by the same Polar check as the account page (a confirmed answer is
   reused for at most 10 minutes; unknown means off).

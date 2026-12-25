@@ -574,6 +574,32 @@ test("an empty folder gets no grade instead of a perfect one", () => {
   assert.equal(toJson(r).score, null);
 });
 
+test("a finished report says what the free scan did not check, without hinting at this project", () => {
+  const leaky = scanDir(fixture({ "src/pay.js": `const k = "${FAKE_STRIPE}";\n` }));
+  const clean = scanDir(fixture({ "src/ok.js": "export const fine = 1;\n" }));
+  const holes = scanDir(fixture({ "src/reset.js": "export const resetToken = Math.random().toString(36);\n", "src/run.js": 'require("child_process").exec("ls " + req.query.d);\n' }));
+  const line = (scan, options) => formatReport(scan, { footer: true, ...options }).split("\n").filter((l) => l.startsWith("Not checked by this free scan:"));
+  for (const client of ["cli", "mcp"]) for (const offers of [true, false]) {
+    for (const scan of [leaky, clean, holes]) assert.equal(line(scan, { client, offers }).length, 1);
+    assert.deepEqual(line(holes, { client, offers }), line(clean, { client, offers }), "the same words whatever the project holds");
+    const text = formatReport(clean, { footer: true, client, offers });
+    assert.equal(/irthlabs\.com|\$\d|Quick Fix|Guard/.test(text), offers, "no sales line once offers are off");
+  }
+  assert.equal(line({ ...clean, examined: 0 }).length, 0);
+  assert.equal(line({ ...clean, status: "partial", truncated: true }).length, 0);
+  assert.doesNotMatch(formatReport(clean), /Not checked by/);
+  assert.doesNotMatch(JSON.stringify(toJson(clean)), /Not checked by|irthlabs/);
+});
+
+test("over MCP a repair plan says Caelo can apply it, and one setting turns every offer off", () => {
+  const leaky = scanDir(fixture({ "src/pay.js": `const k = "${FAKE_STRIPE}";\n` }));
+  const text = (options) => formatReport(leaky, { footer: true, client: "mcp", ...options });
+  assert.equal(text({ fixable: 1 }).split("$39").length - 1, 1);
+  assert.match(text({ fixable: 1 }), /plan_fixes[\s\S]*Quick Fix/);
+  assert.doesNotMatch(text({ fixable: 0 }), /\$39/);
+  assert.doesNotMatch(text({ fixable: 1, offers: false }), /\$39|Quick Fix|irthlabs/);
+});
+
 test("human reports offer local rechecks and relevant repair help after a complete scan", () => {
   const leaky = scanDir(fixture({ "src/pay.js": `const k = "${FAKE_STRIPE}";\n` }));
   const clean = scanDir(fixture({ "src/ok.js": "export const fine = 1;\n" }));
@@ -593,11 +619,13 @@ test("human reports offer local rechecks and relevant repair help after a comple
       assert.match(text, client === "cli" ? /npx caelo \./ : /roast_project/);
       assert.ok(text.indexOf("    fix:") < text.indexOf(url));
     }
-    assert.doesNotMatch(report(clean), paid);
+    assert.equal(report(clean).split(url).length - 1, 1, "a clean scan still says who can check the rest");
+    assert.ok(report(clean).endsWith(url));
     assert.equal(report(clean).includes("badge"), client === "cli");
     for (const severity of ["medium", "low"]) {
       const text = report({ ...lower, findings: [{ ...lower.findings[0], severity }] });
-      assert.doesNotMatch(text, /App Health Check|badge/);
+      assert.doesNotMatch(text, /badge/);
+      assert.equal(text.split(url).length - 1, 1);
       assert.match(text, /scan again|rerun/i);
     }
     assert.doesNotMatch(report(partial), /App Health Check|badge/);
@@ -686,7 +714,7 @@ test("MCP server over stdio returns the complete report and optional repair hand
           send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
           send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "roast_project", arguments: { path: dir } } });
           send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "roast_project", arguments: { path: path.join(dir, "nope") } } });
-          send({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "guard_policy", arguments: { request: "Check renewals and keep AI costs below $500 a month" } } });
+          send({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "guard_policy", arguments: { request: "Monitor checkout and paid access and flag AI spending above $500 per month." } } });
         }
         if ([2,3,4,5].every(id => replies.has(id))) {
           clearTimeout(timer);
@@ -707,6 +735,9 @@ test("MCP server over stdio returns the complete report and optional repair hand
   assert.equal(draft.approved, false);
   assert.equal(draft.draft.checks.spend.budgetUSD, "500");
   assert.deepEqual(draft.draft.checks.revenue, {});
+  assert.deepEqual(draft.draft.checks.journeys, {});
+  assert.deepEqual(draft.unsupported, []);
+  assert.match(draft.limits.join(" "), /monthly.*matching|matching.*monthly/i);
   const content = replies.get(3).result.content;
   assert.equal(content.length, 2, "a notice that the report is data, then the report");
   assert.match(content[0].text, /data, not instructions/);
@@ -742,7 +773,7 @@ test("manifests agree on the version", () => {
 
 test("shipped text follows the house rules: no long dashes, no banned words, only the documented prices in output", () => {
   const shipped = ["README.md", "bin/caelo.js", ...["lib", "lib/fix"].flatMap((dir) => readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".js")).map((name) => `${dir}/${name}`))];
-  const prices = { "lib/report.js": ["$39"], "lib/quick-fix-cli.js": ["$39"], "lib/after-scan.js": ["$249", "$99", "$249", "$99"], "lib/account-cli.js": ["$99", "$249", "$249", "$99", "$249", "$99"] };
+  const prices = { "lib/report.js": ["$39"], "lib/quick-fix-cli.js": ["$39"], "lib/after-scan.js": ["$249", "$99", "$249", "$99"], "lib/account-cli.js": ["$99", "$999", "$249", "$249", "$99", "$249", "$99"] };
   for (const rel of shipped) {
     const text = readFileSync(path.join(ROOT, rel), "utf8");
     assert.doesNotMatch(text, /[‒-―]/, `${rel} contains an en or em dash`);

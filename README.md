@@ -16,7 +16,7 @@ Free local security CLI and MCP server. Fixed patterns inspect your project file
 
 ![Caelo scanning a synthetic demo project](./docs/assets/caelo-demo.gif)
 
-[Quickstart](#quickstart) | [Checks and measured limitations](#what-it-checks) | [Contribute](./CONTRIBUTING.md) | [Star on GitHub](https://github.com/irthlabs/caelo)
+[Quickstart](#quickstart) | [Add to your AI tool](#add-caelo-to-your-ai-tool) | [Checks and measured limitations](#what-it-checks) | [Contribute](./CONTRIBUTING.md) | [Star on GitHub](https://github.com/irthlabs/caelo)
 
 [![npm version](https://img.shields.io/npm/v/caelo)](https://www.npmjs.com/package/caelo)
 [![license](https://img.shields.io/npm/l/caelo)](LICENSE)
@@ -24,23 +24,31 @@ Free local security CLI and MCP server. Fixed patterns inspect your project file
 
 The first run of `npx` may download the package. Once installed, Caelo reads files as data without running your app, calling an AI model or uploading source. Matched keys are redacted in reports.
 
-## Caelo Pocket
+## Add Caelo to your AI tool
 
-[Review existing security evidence](./docs/pocket-review.md) for a specific commit. Pocket separates failed controls from missing records, summarizes supported reports locally and produces a printable HTML review. It does not run a live assessment.
+Click a button, or run one line. Then ask your assistant to *"scan this project with Caelo"*.
 
-The **Pocket tier** costs **$999/month** and includes Guard for up to five repositories. [Check plan availability](https://caelo.sh/pocket). You can use the offline reviewer and manual summary skill without a subscription.
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Caelo-0098FF?style=flat-square)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522caelo%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522caelo%2522%252C%2522--mcp%2522%255D%257D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_Caelo-24bfa5?style=flat-square)](https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522caelo%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522caelo%2522%252C%2522--mcp%2522%255D%257D)
+[![Add to LM Studio](https://files.lmstudio.ai/deeplink/mcp-install-light.svg)](https://lmstudio.ai/install-mcp?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0%3D)
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=caelo&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22caelo%22%2C%22--mcp%22%5D%7D)
+[![Install in Goose](https://goose-docs.ai/img/extension-install-dark.svg)](https://goose-docs.ai/extension?cmd=npx&arg=-y&arg=caelo&arg=--mcp&id=caelo&name=Caelo&description=Free%20local%20security%20scanner)
 
-Get the [local reviewer and checksum](https://caelo.sh/pocket#start) or read a [sample report](https://caelo.sh/reports/pocket-example). Extract the ZIP and run `node check-install.mjs` with Node.js 18 or newer.
+| Tool | Install |
+|---|---|
+| Claude Code | `claude plugin marketplace add irthlabs/caelo` then `claude plugin install caelo@caelo` |
+| Codex | `codex plugin marketplace add irthlabs/caelo` then `codex plugin add caelo@caelo` |
+| Copilot CLI | `copilot plugin marketplace add irthlabs/caelo` then `copilot plugin install caelo@caelo` |
+| Gemini CLI | `gemini extensions install https://github.com/irthlabs/caelo` |
+| Claude Desktop | Open [`caelo.mcpb`](desktop-extension/caelo.mcpb) from Settings, Extensions |
+| Everything else | `npx -y caelo --mcp` as a stdio server. [Settings for more than 20 tools](docs/install.md) |
 
-To add the manual summary skill to a project, select your assistant when prompted. This installs the instructions only. Use the local reviewer to create the summary. Skip Eve for now because its installer removes the manual invocation setting.
+Every option runs the same free scanner on your computer. No account or API key.
 
-```sh
-npx skills@1.12.2 add https://github.com/irthlabs/caelo/tree/master/plugins/caelo/skills/pocket --copy --no-telemetry
-```
+[![Caelo MCP server score on Glama](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo/badges/score.svg)](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo)
 
-Claude Code users can instead load the included plugin from the extracted folder with `claude --plugin-dir ./plugins/caelo`. Enable only one Caelo plugin. Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
-
-From this source checkout, build the local reviewer with `node scripts/build-pocket-preview.mjs ./pocket-dist`. Run `node ./pocket-dist/check-install.mjs` to verify the files and test the reviewer.
+Browse the server's tools and quality score on [Glama](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo), or try it there before you install.
 
 ## What the output looks like
 
@@ -75,7 +83,8 @@ HIGH (1)
 
 Caelo matches known leak patterns in files. It does not run your app, so a clean scan is not proof the app is secure.
 After applying a fix, rerun npx caelo . from the project folder to check the result.
-Irth Labs can verify these findings and give you a fixed quote for repairs. Request an App Health Check at https://www.irthlabs.com/start?service=app-health-check
+Not checked by this free scan: forged login tokens, guessable reset codes, reused 2FA codes, database functions that skip access rules, database rules that are open to everyone, and commands built from user input. A clean result says nothing about those.
+Irth Labs can verify these findings, check the rest and give you a fixed quote for repairs. Request an App Health Check at https://www.irthlabs.com/start?service=app-health-check
 ```
 <!-- sample-output:end -->
 
@@ -91,12 +100,13 @@ On by default:
 | --- | --- | --- |
 | A Supabase `sb_secret_` key in a file | `secrets.supabase-secret` | critical |
 | A Supabase `service_role` JWT (decoded locally; the anon key is not flagged) | `secrets.supabase-service-role` | critical |
-| Provider keys in files a running app can read: Stripe, OpenAI, Anthropic, AWS, GitHub, SendGrid, Slack, Google, private key blocks | `secrets.*` | critical or high |
+| Provider keys in files a running app can read: Stripe live keys, OpenAI, Anthropic, AWS access key ids, GitHub personal and OAuth tokens, SendGrid, Slack tokens, Google, private key blocks | `secrets.*` | critical or high |
 | Env files that git tracks, or that git can see and nothing ignores | `env.committed`, `env.not-ignored` | high |
-| Supabase tables that no migration ever enables row-level security on | `supabase.rls-not-enabled` | high |
+| Supabase tables that no migration ever enables row-level security on, in a project whose browser code talks to Supabase | `supabase.rls-not-enabled` | high |
 | AI spend: AI routes with no rate limit, including routes that check no signed-in user | `ai-spend.no-rate-limit` | medium (needs review) |
 | AI spend: Anthropic conversation or tool loop with no `cache_control` | `ai-spend.no-prompt-cache` | medium (needs review) |
 | AI reliability: an OpenAI, Anthropic or Gemini client or call with no timeout, on a path a user waits on | `ai-reliability.no-timeout` | medium (needs review) |
+| AI cost tracking: a fallback such as `tokens ?? 0 * price`, where the price is never applied to `tokens` | `accounting.fallback-swallows-math` | medium (needs review) |
 
 On 10 Dec 2026 we tested Caelo on 300 public projects that no fix was made from, with blind review.
 Two checks passed our bar of 80% real warnings: `ai-reliability.no-timeout` (33 of 40) and
@@ -112,6 +122,10 @@ Off by default, because too many of their warnings in our blind tests were not r
 | AI spend: a request handler that calls a model with the app's own key and checks no signed-in user | `ai-spend.unauthenticated-route` | 6 of 12 |
 | Postgres row-level-security policies whose condition is literally `true` | `supabase.permissive-policy`, `supabase.public-read-policy` | 2 of 8, 1 of 4 |
 | AI spend: no per-user credit, quota or usage cap anywhere in the project | `ai-spend.no-usage-cap` | 5 of 5, too few to prove |
+
+This table is not the full list. More checks are off by default: AI output used unsafely (`ai-output`), prompts and
+privacy (`ai-prompt`, `ai-privacy`), agents and retrieval (`ai-agent`, `ai-rag`), MCP servers (`mcp`), CORS (`cors`), access
+to other users' data (`idor`, `access`), AI cost tracking (`accounting`) and eval scoring (`evals`).
 
 You can still turn them on with `CAELO_CANDIDATE_RULES`. Give it a comma list of rule ids, a family
 such as `firebase`, or `1` for all of them. Their findings are then marked as candidates.
@@ -144,8 +158,8 @@ Caelo is a pattern scanner, and it is honest about that:
 - It will sometimes flag a test fixture or an already-rotated key, and it will miss a secret that has
   no recognizable format (a database password, a custom token).
 - It skips `node_modules`, `.git`, build output (`dist`, `build`, `out`, `.next` and similar), `vendor`,
-  virtualenvs, lockfiles, binary files, files over 1.5 MB, and symlinks. It stops after 20,000 files and
-  says so.
+  virtualenvs, lockfiles, binary files, files over 1.5 MB, and symlinks. It stops after 20,000 files or
+  30 seconds, and says so.
 
 ## Options and exit codes
 
@@ -220,52 +234,7 @@ or any MCP client. This build exposes five read-only tools.
 
 Run `caelo connect --help` from a persistent installation to see the available settings formats. For example, `caelo connect cursor` prints a local MCP configuration. Review and merge only the Caelo entry into your client's settings. The paths are specific to this computer. Caelo does not edit settings or grant permissions. Local MCP tools work without a Caelo account. Never give a model your password, terminal code, recovery code or paid grant.
 
-**Cursor** (one click):
-
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](cursor://anysphere.cursor-deeplink/mcp/install?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0=)
-
-**Claude Code** (one line):
-
-```bash
-claude mcp add --transport stdio --scope user caelo -- npx -y caelo --mcp
-```
-
-**Claude Code plugin** (bundles the scanner, a `/caelo:scan` command, and the skill in one install):
-
-```bash
-claude plugin marketplace add irthlabs/caelo
-claude plugin install caelo@caelo
-```
-
-Then run `/caelo:scan` in any project, or just ask for a security check.
-
-**Claude Desktop** (no terminal): download [`desktop-extension/caelo.mcpb`](desktop-extension/caelo.mcpb) and open it from Claude Desktop, Settings, Extensions. See [`desktop-extension/`](desktop-extension/).
-
-**Any MCP client** (add to your MCP config):
-
-```json
-{
-  "mcpServers": {
-    "caelo": {
-      "command": "npx",
-      "args": ["-y", "caelo", "--mcp"]
-    }
-  }
-}
-```
-
-Then ask: *"roast this project for security issues"*.
-
-On Windows, if your MCP client can't find `npx`, set `"command": "cmd"` and `"args": ["/c", "npx", "-y", "caelo", "--mcp"]`.
-
-**Continue.dev** uses YAML. Add to your `config.yaml`:
-
-```yaml
-mcpServers:
-  - name: caelo
-    command: npx
-    args: ["-y", "caelo", "--mcp"]
-```
+[Add Caelo to your AI tool](#add-caelo-to-your-ai-tool) has the one-click buttons. [The install guide](docs/install.md) has the exact settings for each client, including Windows.
 
 ## Use it as a Claude Code skill
 
@@ -278,7 +247,7 @@ Fail a pull request when Caelo finds something critical:
 ```yaml
 - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
   with: { persist-credentials: false }
-- run: npx --yes caelo@0.1.10 .
+- run: npx --yes caelo@0.1.11 .
 ```
 
 ## Use it as a pre-commit hook
@@ -294,6 +263,24 @@ repos:
 ```
 
 The v0.1.6 hook runs `npx -y caelo@0.1.6 .`, so its executable version agrees with the reviewed hook revision.
+
+## Caelo Pocket
+
+[Review existing security evidence](./docs/pocket-review.md) for a specific commit. Pocket separates failed controls from missing records, summarizes supported reports locally and produces a printable HTML review. It does not run a live assessment.
+
+The **Pocket tier** costs **$999/month** and includes Guard for up to five repositories. [Check plan availability](https://caelo.sh/pocket). You can use the offline reviewer and manual summary skill without a subscription.
+
+Get the [local reviewer and checksum](https://caelo.sh/pocket#start) or read a [sample report](https://caelo.sh/reports/pocket-example). Extract the ZIP and run `node check-install.mjs` with Node.js 18 or newer.
+
+To add the manual summary skill to a project, select your assistant when prompted. This installs the instructions only. Use the local reviewer to create the summary. Skip Eve for now because its installer removes the manual invocation setting.
+
+```sh
+npx skills@1.12.2 add https://github.com/irthlabs/caelo/tree/master/plugins/caelo/skills/pocket --copy --no-telemetry
+```
+
+Claude Code users can instead load the included plugin from the extracted folder with `claude --plugin-dir ./plugins/caelo`. Enable only one Caelo plugin. Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
+
+From this source checkout, build the local reviewer with `node scripts/build-pocket-preview.mjs ./pocket-dist`. Run `node ./pocket-dist/check-install.mjs` to verify the files and test the reviewer.
 
 ## Show it off
 
@@ -363,13 +350,15 @@ applies. You can also make the previewed changes yourself and rescan. Add `--jso
   finding is still there, a new one appears or the scan is incomplete, it puts every file back.
 - **No longer detected is not the same as fixed.** A rescan looks for known patterns. It cannot tell whether a limit is
   used by your routes or whether an SQL rule was run on your live database.
-- `--undo` covers the last apply. If you edited one of its files since, for example to put a new key in `.env`, it changes
+- `--undo` covers the last apply. When the attack checks included with Quick Fix ran after your repairs, a second `--undo`
+  puts those repairs back too. If you edited one of its files since, for example to put a new key in `.env`, it changes
   nothing and names the file. With `--keep-edits` it keeps your version, puts the other files back, saves the originals
   of the edited files in Caelo's private folder and prints where. Those copies can hold secrets: delete them after use.
 - If an apply or undo is interrupted, the next apply or `--undo` first puts the files back. A preview asks you to do so.
   Do this before you copy the folder or move it to another disk: in the new place Caelo does not know about it.
 - A grant covers every change of the plan it was bought for, in any order and over several applies, also after an undo,
-  and never a change that came later. Bought changes keep their numbers. New lines in `.env`, an existing
+  and never a change that came later. In a terminal, `caelo fix` applies what you bought, leaves later changes out and
+  lists them. Bought changes keep their numbers. New lines in `.env`, an existing
   `.env.example` and other line endings are fine. If you edited the lines of a bought change, or the file both above and
   below it, Caelo refuses instead of guessing, and says what you can do.
 - A grant is for one project folder on one computer. You can rename the folder or move it on the same disk. A copy, a new
@@ -409,7 +398,7 @@ Scanning never needs an account. You see the full results first, signed in or no
 | --- | --- | --- |
 | Free | Free | Unlimited local scans, full results and fixes, JSON output, the MCP server |
 | Quick Fix | US$39 per plan | Every approved change in one `caelo fix` plan for one repository, applied and checked on your machine. Each additional plan costs US$39. |
-| Caelo Guard | US$249/month | One GitHub repository included. Each additional repository is US$99/month. Includes CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
+| Caelo Guard | US$249/month | One GitHub repository included. Additional repositories at US$99/month are planned and not on sale yet. Includes CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
 
 To monitor one application, start with [the Guard setup guide](docs/guard-watch.md).
 Run `caelo guard watch` on a trusted runner and `caelo guard weekly` for the owner report.

@@ -111,3 +111,16 @@ test("exactly meeting the entry budget still completes the scan", () => {
     assert.equal(scanDir(root, { limits: { entries: 1 } }).coverage.gaps.entry_limit, 1);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("a large binary asset is not a coverage gap, whatever its extension; large text still is", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "caelo-asset-"));
+  try {
+    writeFileSync(path.join(root, "index.js"), "export const ok = 1;\n");
+    writeFileSync(path.join(root, "model.glb"), Buffer.concat([Buffer.from("glTF\u0002\u0000\u0000\u0000", "latin1"), Buffer.alloc(1_600_000, 65)]));
+    const asset = scanDir(root);
+    assert.equal(asset.status, "completed");
+    assert.equal(asset.skipped, 1);
+    writeFileSync(path.join(root, "large.js"), "a".repeat(1_500_001));
+    assert.equal(scanDir(root).coverage.gaps.file_size, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

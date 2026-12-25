@@ -6,6 +6,7 @@
 // Every key-shaped value is assembled at runtime from pieces, like test/roast.test.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -112,6 +113,34 @@ test("sentinel and synthetic values are test data wherever they sit", () => {
   for (const real of [ANTHROPIC, OPENAI, AWS, GITHUB, STRIPE, SLACK]) assert.ok(!looksSynthetic(real), real.slice(0, 8));
   const r = scanDir(fixture({ "src/config.ts": `export const k = "${j("sk_live_", "abcdefghijklmnopqrstuvwxyz0123")}";\n` }));
   assert.deepEqual(ids(r), []);
+});
+
+test("every provider key format is a finding in runtime code, and its placeholder is not", () => {
+  const word = "R7qWm2ZxK9vTbLc4NpYd8HsJf3GuEa6QkVn5XtBwCz1MrPyDhSgFjTe7UaKi";
+  const keys = {
+    "stripe-secret": j("sk_live_", word.slice(0, 30)), "stripe-restricted": j("rk_live_", word.slice(3, 33)),
+    "github-pat": j("ghp_", word.slice(0, 36)), "github-oauth": j("gho_", word.slice(5, 41)),
+    sendgrid: j("SG.", word.slice(0, 22), ".", word.slice(9, 52)),
+  };
+  for (const [id, key] of Object.entries(keys)) {
+    const at = (v) => scanDir(fixture({ "src/server/config.ts": `export const key = "${v}";\n` })).findings.map((f) => f.ruleId);
+    assert.deepEqual(at(key), [`secrets.${id}`], id);
+    assert.deepEqual(at(key.replace(/[A-Za-z0-9]{12,}/g, (x) => "x".repeat(x.length))), [], `${id} placeholder`);
+  }
+});
+
+test("a whole elliptic-curve or Ed25519 key is a finding, though it is short; a cut one is not", () => {
+  for (const [type, options, format] of [["ec", { namedCurve: "P-256" }, "pkcs8"], ["ec", { namedCurve: "P-256" }, "sec1"], ["ed25519", {}, "pkcs8"]]) {
+    const pem = generateKeyPairSync(type, { ...options, privateKeyEncoding: { type: format, format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } }).privateKey;
+    const body = pem.split("\n").slice(1, -2).join("");
+    for (const text of [`export const key = \`${pem}\`;\n`, `export const key = ${JSON.stringify(pem)};\n`]) {
+      const [f] = scanDir(fixture({ "src/server/push.ts": text })).findings;
+      assert.equal(f?.ruleId, "secrets.private-key", `${type} ${format}`);
+      assert.ok(!JSON.stringify(f).includes(body.slice(0, 20)), "the key is never printed");
+    }
+    const cut = pem.replace(body.slice(-12), "");
+    assert.equal(scanDir(fixture({ "src/server/push.ts": `export const key = ${JSON.stringify(cut)};\n` })).findings.length, 0, `${type} ${format} cut`);
+  }
 });
 
 test("a format example in prose and a truncated private key are test data; a whole key block is a finding", () => {

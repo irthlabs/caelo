@@ -1,6 +1,6 @@
 # Guard for one production application
 
-Start with one business promise. For example, every settled renewal should give the paying account access through the correct date. Reconcile at the end of each reporting window, then add browser checks for the checkout page and login. Guard includes one GitHub repository for US$249/month. Each additional repository costs US$99/month and needs its own token and private home.
+Start with one business promise. For example, every settled renewal should give the paying account access through the correct date. Reconcile at the end of each reporting window, then add browser checks for the checkout page and login. Guard includes one GitHub repository for US$249/month. Every repository needs its own token and private home. Additional repositories at US$99/month are planned and not on sale yet.
 
 ## First run
 
@@ -8,9 +8,9 @@ Use an installed build containing `caelo guard watch` on a trusted runner. Its c
 
 1. Register the repository in Guard. Supply `CAELO_GUARD_TOKEN` through the runner's secret store and set `GITHUB_REPOSITORY` to the registered owner/name. The service checks a bearer token and name. It does not independently attest the runner or GitHub repository ID.
 2. Set `CAELO_GUARD_HOME` to a new absolute directory outside both checkouts. From the current checkout run `caelo guard init`. Use an account with private home and temporary directories. Keep the new folder across runs.
-3. Open `policy.json` in that directory. The initial file specifies a daily code review. Edit and review its checks. To start from conversation, ask your editor to use `guard_policy` with "Check renewals and keep AI costs below $500 a month." The tool drafts groups and a USD limit, lists unrecognized conditions and activates nothing. Review each original clause, supply the actual repository and approve the file yourself.
-4. Put fresh, trusted exports in the private `inputs` directory. For the following policy use [the revenue and spend formats](guard-business.md) and [the journey format](guard-journeys.md). Use a month-to-date export for a monthly budget. The budget covers exactly the supplied window.
-5. Run `caelo guard watch`. Set an actual scheduler with the same cadence as the policy. Changing `intervalHours` only changes the expected cadence. The CLI runs once.
+3. Open `policy.json` in that directory. The initial file specifies a daily code review. Edit and review its checks. To start from conversation, ask your editor to use `guard_policy` with "Monitor checkout and paid access and flag AI spending above $500 per month." The tool drafts groups and a USD limit, lists unrecognized conditions and activates nothing. Explicit budget suffixes `per month` and `per day` have the same meaning as `a month` and `a day`. Review each original clause, supply the actual repository and approve the file yourself.
+4. Put fresh, trusted exports in the private `inputs` directory. For the following policy use [the revenue and spend formats](guard-business.md) and [the journey format](guard-journeys.md). Use a matching monthly or month-to-date export for a monthly budget and a matching daily export for a daily budget. The budget covers exactly the supplied window. Period wording does not select exports, schedule runs or cap provider spending automatically.
+5. Run `caelo guard watch --base <directory>`, where the directory holds an earlier checkout of the same repository. The starter policy contains only the code review, and without `--base` that review is incomplete and the command exits 2. Remove `review` from the policy if this runner should not review code. Set an actual scheduler with the same cadence as the policy. Changing `intervalHours` only changes the expected cadence. The CLI runs once.
 
 ```json
 {

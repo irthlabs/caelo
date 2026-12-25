@@ -30,9 +30,15 @@ unmasked secret, or pass repository-controlled text to an AI agent in a way that
 
 False positives and false negatives are bugs, not vulnerabilities: please open a normal issue.
 
+## Paid repairs
 
-The CLI's optional Quick Fix requires an explicit preview and an Ed25519-signed, plan-specific grant. Plans stay in user-private local state. A grant can be provided through standard input or recovered from the account service by a signed-in interactive terminal. It authorizes the supported, reviewed edits in one plan for the bound project. The client verifies file identities and hashes, checks applicable changes and reruns its scan. Unsupported repairs and provider credential rotation require action by the user or their team.
+Quick Fix needs an explicit preview and an Ed25519-signed grant for that one plan. The plan stays in a private folder on
+your computer. The grant authorizes only the edits recorded in that plan, in the project folder it was made for. Before
+writing, Caelo checks that the files are unchanged and saves the originals. After writing, it rescans, and it puts every
+file back when the check fails. `caelo undo` is free.
 
-The MCP server exposes five local tools for scanning, repair planning, repair verification, Passport summaries and Guard policy drafting. It does not expose payment, account sign-in or paid repair application. Some tools retain local plan or comparison state. The host controls which tool calls are permitted.
+The MCP server scans, plans and verifies. It never writes to a project. Payment and account management happen on the
+website in your browser, and the server decides what an account has paid for.
 
-Payment and account management happen on the website through the user's browser. The account service decides what an account has paid for. A local file alone cannot create a paid entitlement.
+Quick Fix and Guard include attack checks that are not in the npm package. For a signed-in buyer, Caelo downloads them
+from caelo.sh, checks a signature and a hash for each file every time, and refuses to run anything that does not match.

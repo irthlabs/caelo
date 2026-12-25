@@ -1,0 +1,22 @@
+{
+  "name": "caelo",
+  "description": "Caelo by Irth Labs: free local security scanner",
+  "owner": {
+    "name": "Irth Labs",
+    "url": "https://www.irthlabs.com"
+  },
+  "plugins": [
+    {
+      "name": "caelo",
+      "source": "./plugins/caelo",
+      "description": "Caelo by Irth Labs: free local security scans and practical repair guidance.",
+      "category": "security",
+      "tags": [
+        "security",
+        "scanner",
+        "mcp",
+        "secrets"
+      ]
+    }
+  ]
+}
