@@ -172,6 +172,9 @@ terminal, a pipe or a CI log.
 redacted `value`, `why`, `fix` and `confidence` (`confirmed` or `needs_review`), plus `occurrences`
 when one browser-exposed variable name is used in several files.
 
+See [docs/json-report.md](docs/json-report.md) for a field reference covering `status`, `coverage`,
+`truncated`, `counts`, `score` and `grade`, with completed and incomplete examples.
+
 ## Install it with a package manager
 
 Caelo runs fine with a one-off `npx caelo .`, but you can also install it for good:
