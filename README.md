@@ -266,7 +266,7 @@ The v0.1.6 hook runs `npx -y caelo@0.1.6 .`, so its executable version agrees wi
 
 ## Caelo Pocket
 
-**Caelo Pocket** costs **$999/month** and includes Guard for up to five repositories. It adds a review of each release. `caelo pocket release` reads the repository's GitHub settings, runs every Caelo check on the checked-out commit and lists what failed and what still needs evidence, as text, JSON or a printable HTML report. It does not test a running app, and a passing review does not prove that the application is secure.
+**Caelo Pocket** costs **$999/month** and includes Guard for up to five repositories. It adds a review of each release. `caelo pocket release` reads the repository's GitHub settings, scans the checked-out commit with the free checks and the paid checks, and lists what failed and what still needs evidence, as text, JSON or a printable HTML report. The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. It does not test a running app, and a passing review does not prove that the application is secure.
 
 The release tools are part of the paid plan. They are not in this package or this repository. Caelo downloads them from caelo.sh while the plan is active and checks their signature before it runs them. Your code and your GitHub token are not sent to caelo.sh. [Check plan availability](https://caelo.sh/pocket) or read a [sample report](https://caelo.sh/reports/pocket-example).
 

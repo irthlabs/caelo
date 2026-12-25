@@ -19,8 +19,11 @@ test("actual CLI previews locally, accepts only a signed stdin grant and checks 
   const config = { enabled: true, kid: "test-runtime", spki: key };
   fs.writeFileSync(path.join(app, "lib", "quick-fix-release.js"), "export const QUICK_FIX_RELEASE = " + JSON.stringify(config));
   const state = path.join(build, "user-state");
-  const cli = (args, input) => spawnSync(process.execPath, [path.join(app, "bin", "caelo.js"), ...args], {
-    cwd: repo, input, encoding: "utf8", env: { ...process.env, LOCALAPPDATA: state, XDG_STATE_HOME: state },
+  // This is a person's own computer, also when the suite itself runs in CI.
+  const person = { ...process.env };
+  for (const name of ["CI", "CONTINUOUS_INTEGRATION", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "BUILD_NUMBER", "TEAMCITY_VERSION", "PRE_COMMIT"]) delete person[name];
+  const cli = (args, input, env = {}) => spawnSync(process.execPath, [path.join(app, "bin", "caelo.js"), ...args], {
+    cwd: repo, input, encoding: "utf8", env: { ...person, LOCALAPPDATA: state, XDG_STATE_HOME: state, ...env },
   });
   const git = (...args) => execFileSync("git", ["-C", repo, ...args], { stdio: "pipe" });
   git("init", "-q");
@@ -30,6 +33,8 @@ test("actual CLI previews locally, accepts only a signed stdin grant and checks 
   const envFile = path.join(repo, ".env");
   fs.writeFileSync(envFile, "DATABASE_PASSWORD=unitTestLocalValue3498\n");
   assert.match(cli(["."]).stdout, /\$39 Quick Fix/);
+  const log = cli(["."], undefined, { CI: "true" }).stdout;
+  assert.match(log, /env\.not-ignored/); assert.doesNotMatch(log, /\$\d|Quick Fix/, "a CI log gets the finding without the offer");
   const json = cli([".", "--json"]);
   assert.ok(JSON.parse(json.stdout).findings.some(f => f.ruleId === "env.not-ignored"));
   assert.doesNotMatch(json.stdout, /Quick Fix|Health Check/);

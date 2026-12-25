@@ -164,7 +164,11 @@ test("offers appear only in an interactive terminal, after the results, and neve
   assert.equal(asked.code, 1);
   assert.ok(asked.out.startsWith(plain.out), "the full report comes first and is unchanged");
   assert.match(asked.out.slice(plain.out.length), /Optional: sign in[\s\S]*Sign in now\?/);
-  for (const options of [{}, { terminal: true, env: { CI: "true" } }, { terminal: true, env: { GITHUB_ACTIONS: "true" } }]) assert.equal((await s.run(["."], options)).out, plain.out);
+  assert.equal((await s.run(["."])).out, plain.out);
+  // CI gets the same report without any offer, exactly like someone who turned offers off.
+  const { out: without } = await s.run(["."], { env: { CAELO_NO_PROMPTS: "1" } });
+  assert.doesNotMatch(without, /sign in|irthlabs|US\$/i);
+  for (const options of [{ terminal: true, env: { CI: "true" } }, { terminal: true, env: { GITHUB_ACTIONS: "true" } }]) assert.equal((await s.run(["."], options)).out, without);
   const json = await s.run([".", "--json"], { terminal: true });
   assert.doesNotThrow(() => JSON.parse(json.out));
   // Enter means not now: the question rests for a week. Turning offers on again brings it back at once.

@@ -4,13 +4,24 @@
 
 Pocket:
 
-- `caelo pocket release` reviews a commit before you ship it. It reads the repository's GitHub settings, runs every Caelo check on the code and lists what failed and what still needs evidence. `caelo pocket guide` explains the evidence your team can add.
+- `caelo pocket release` reviews a commit before you ship it. It reads the repository's GitHub settings, scans the code with the free checks and the paid checks, and lists what failed and what still needs evidence. The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. `caelo pocket guide` explains the evidence your team can add.
 - The Pocket tools are now part of the paid plan. Caelo downloads them from caelo.sh while the plan is active. The offline reviewer that shipped in 0.1.11 is no longer in this package.
 
 Offers:
 
 - A clean scan and a finished repair can end with one line about Caelo Guard. It is the same for every project and says nothing about what paid checks would find. `caelo prompts off` hides it.
 - If you answer the sign-in question with Enter, Caelo waits a week before it asks again.
+- Offers no longer appear in CI logs.
+
+Guard:
+
+- The job log lists every finding of the paid checks with its file, line and fix, also the ones that were there before. In CI, unless GitHub says that the repository is private, it gives only the rule, because anyone can read a public job log.
+- The fix prompt for such a finding no longer tells you to confirm the repair with the free scan, which does not run that check.
+- A gate for the database category now counts the paid check for Supabase views and functions.
+
+Scans:
+
+- Caelo reads a code file that contains a NUL byte. It used to skip such a file without saying so, although Node and Python still run it.
 
 ## 0.1.11
 

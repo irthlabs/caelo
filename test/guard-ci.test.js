@@ -7,6 +7,7 @@ import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fixPrompt } from "../lib/guard-ci.js";
+import { attackPack, release as packRelease } from "./stand-in-packs.js";
 
 const SRC = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const TOKEN = "caelo_guard_" + "G".repeat(43);
@@ -60,7 +61,7 @@ async function setup(t, { head = NEW, base = OLD, release = null } = {}) {
     CAELO_GUARD_TOKEN: TOKEN, CAELO_SLACK_WEBHOOK: local + "/slack/T000/B000/secretpart", CAELO_ALERT_URL: local + "/hook?key=secretpart" };
   const run = (args = [], extra = {}, command = ["ci", project]) => new Promise((done) => {
     const clean = { ...process.env };
-    for (const name of ["GITHUB_STEP_SUMMARY", "CAELO_GUARD_TOKEN", "CAELO_SLACK_WEBHOOK", "CAELO_ALERT_URL", "GITHUB_REPOSITORY", "CAELO_CANDIDATE_RULES"]) delete clean[name];
+    for (const name of ["GITHUB_STEP_SUMMARY", "CAELO_GUARD_TOKEN", "CAELO_SLACK_WEBHOOK", "CAELO_ALERT_URL", "GITHUB_REPOSITORY", "GITHUB_EVENT_PATH", "CAELO_CANDIDATE_RULES"]) delete clean[name];
     const child = spawn(process.execPath, [path.join(app, "bin", "caelo.js"), "guard", ...command, ...args], { cwd: dir, env: { ...clean, CI: "true", ...env, ...extra } });
     let out = "", err = "";
     child.stdout.on("data", (c) => { out += c; });
@@ -482,7 +483,10 @@ test("an active Guard subscription runs the attack checks from caelo.sh; without
   const { PACK_FILES } = await import("../lib/attack-pack.js");
   for (const rel of PACK_FILES) fs.rmSync(path.join(s.app, rel));
   const local = path.join(s.dir, "state");
-  const env = { LOCALAPPDATA: local, XDG_STATE_HOME: local };
+  // The place of a paid finding is shown only when GitHub's data about the run says that the repository is private.
+  const event = path.join(s.dir, "event.json");
+  fs.writeFileSync(event, '{"repository":{"private":true}}');
+  const env = { LOCALAPPDATA: local, XDG_STATE_HOME: local, GITHUB_EVENT_PATH: event };
 
   const refused = await s.run(["--base", s.baseDir], env);
   assert.match(refused.out, /The attack checks included with Guard are not part of this run/);
@@ -496,6 +500,8 @@ test("an active Guard subscription runs the attack checks from caelo.sh; without
   const summary = s.read(s.summary) ?? "";
   assert.match(r.all + summary, /WEBHOOK_SECRET is compared with ===/, "the attack finding reaches the Guard report");
   assert.ok(!r.all.includes(TOKEN));
+  const open = await s.run(["--base", s.baseDir], { ...env, GITHUB_EVENT_PATH: "" });
+  assert.match(open.all, /attack\.timing-unsafe-compare/); assert.doesNotMatch(open.all, /WEBHOOK_SECRET|src\/hook\.js/);
 
   // A pack that fails its check is not run.
   s.setPack(() => [200, { ...answer, files: answer.files.map((f, i) => (i === 3 ? { ...f, source: f.source + "\n// changed\n" } : f)) }]);
@@ -675,4 +681,59 @@ test("a large text file that this change did not touch does not block the compar
   write(s.project, large);
   fs.appendFileSync(path.join(s.project, "data/seed.sql"), "z");
   assert.equal((await s.run(args)).code, 2, "a different size");
+});
+
+// What the paid checks found, in a job log that may be public. The rule here is a stand-in that reads a comment.
+const paidRun = async (t, head = {}) => {
+  const old = { ...OLD, "src/first.js": "const a = 1; // paid check: FIRST_KEY\n" };
+  const s = await setup(t, { base: old, head: { ...old, "src/pay.js": NEW["src/pay.js"], "src/hook.js": "\nconst b = 1; // paid check: HOOK_KEY\n", ...head }, release: packRelease });
+  const event = path.join(s.dir, "event.json"), local = path.join(s.dir, "state");
+  s.setPack(() => [200, attackPack()]);
+  return { ...s, guard: async (repository, env = {}) => {
+    fs.rmSync(s.summary, { force: true }); fs.writeFileSync(event, JSON.stringify({ repository }));
+    const r = await s.run(["--base", s.baseDir, "--summary", s.summary, "--comment", s.comment], { LOCALAPPDATA: local, XDG_STATE_HOME: local, GITHUB_EVENT_PATH: event, CAELO_SLACK_WEBHOOK: "", CAELO_ALERT_URL: "", ...env });
+    assert.equal(r.code, 0, r.all); return { log: r.out, summary: s.read(s.summary), comment: s.read(s.comment), all: r.all + s.read(s.summary) + s.read(s.comment) };
+  } };
+};
+
+test("a private repository's job log lists every paid finding with its place and fix, and names the run that checks it again", async (t) => {
+  const { log, summary, comment } = await (await paidRun(t)).guard({ private: true });
+  for (const text of [log, summary, comment]) { assert.match(text, /src\/hook\.js:2/); assert.match(text, /HOOK_KEY/); }
+  assert.match(summary, /Already there before this change: 1 high\. .*job log/);
+  assert.match(log, /high \| attack\.stand-in \| src\/first\.js:1 \| A stand-in problem with FIRST_KEY\n\s+Fix: the stand-in repair\./, "the one that was there before");
+  const prompt = summary.split("~~~~text").find((p) => p.trimStart().split("\n")[0].includes("HOOK_KEY"));
+  assert.doesNotMatch(prompt, /Then run npx caelo \./, "the free scan cannot confirm a paid finding"); assert.match(prompt, /push/); assert.match(prompt, /Caelo Guard checks? it again/);
+  assert.match(summary, /Then run npx caelo \. and check that secrets\.stripe-secret/, "a free finding keeps its own advice");
+});
+
+test("a job log that anyone may read gets the rule of a paid finding, never its place or a name from the code", async (t) => {
+  const s = await paidRun(t);
+  for (const [repository, env] of [[{ private: false }], [{}], [null], [{ private: true }, { GITHUB_EVENT_PATH: "" }]]) {
+    const r = await s.guard(repository, env);
+    for (const text of [r.log, r.summary, r.comment]) { assert.match(text, /attack\.stand-in/); assert.match(text, /on your own computer/); }
+    for (const hidden of ["src/hook.js", "src/first.js", "HOOK_KEY", "FIRST_KEY", "stand-in repair"]) assert.ok(!r.all.includes(hidden), JSON.stringify(repository) + " " + hidden);
+    assert.match(r.summary, /src\/pay\.js:1/, "free findings are listed as before");
+  }
+  // A CI service that Caelo does not know looks like this: a Guard token and no terminal.
+  const other = await s.guard({}, { CI: "", GITHUB_ACTIONS: "" });
+  assert.match(other.log, /attack\.stand-in/); assert.ok(!other.all.includes("src/hook.js"));
+});
+
+test("a paid finding about database access counts in the database category", async (t) => {
+  const s = await paidRun(t); s.setPack(() => [200, attackPack({ rule: "attack.rls-stand-in" })]);
+  for (const [category, code] of [["database", 1], ["other", 0], ["all", 1]]) {
+    const r = await s.run(["--base", s.baseDir, "--fail-on-new", "high", "--category", category, "--summary", s.summary], { LOCALAPPDATA: path.join(s.dir, "state"), XDG_STATE_HOME: path.join(s.dir, "state") });
+    assert.equal(r.code, code, category + r.all);
+  }
+});
+
+test("a file name cannot give the job log an old-style workflow command", async (t) => {
+  const s = await setup(t, { base: null, head: { ...OLD, "src/##[error]x/pay.js": NEW["src/pay.js"] } }), r = await s.run([], { CAELO_GUARD_TOKEN: "" });
+  assert.match(r.out, /\[error\]x\/pay\.js/); assert.doesNotMatch(r.all, /##\[/);
+});
+
+test("paid findings past the end of the summary's list are still in the job log", async (t) => {
+  const many = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`src/n${i}.js`, `// paid check: KEY_${i}\n`]));
+  const { log } = await (await paidRun(t, many)).guard({ private: true });
+  for (const file of Object.keys(many)) assert.ok(log.includes(file + ":1"), file);
 });

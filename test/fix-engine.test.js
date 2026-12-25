@@ -781,18 +781,19 @@ test("verify says what is no longer detected, what remains and what is new", (t)
 test("verify is not fooled by a deleted, emptied, unreadable or disguised file, an unknown rule or a partial scan", (t) => {
   const p = project(t, basic());
   const plan = buildPlan(p.root, { fixers, dir: p.dir });
-  const check = (why, change, file = "src/pay.js") => {
+  const check = (why, change, file = "src/pay.js", list = "unproven") => {
     const saved = fs.readFileSync(p.at(file));
     change(p.at(file));
     const v = verifyFixes(p.root, { planId: plan.id, dir: p.dir });
     fs.writeFileSync(p.at(file), saved);
     assert.equal(v.nothingDetected, false, why);
     assert.ok(![...v.keysNotFound, ...v.noLongerDetected].some((f) => f.file === file), `${why}: not counted as fixed`);
-    assert.ok(v.unproven.some((f) => f.file === file && f.reason), `${why}: listed as unproven`);
+    assert.ok(v[list].some((f) => f.file === file && (f.reason || list === "remaining")), `${why}: listed as ${list}`);
   };
   check("deleted", (f) => fs.unlinkSync(f));
   check("emptied", (f) => fs.writeFileSync(f, "\n"));
-  check("made binary", (f) => fs.writeFileSync(f, Buffer.concat([Buffer.from([0]), Buffer.from(PAY)])));
+  // A NUL byte does not hide the key: Caelo reads the file and says that the key is still there.
+  check("made binary", (f) => fs.writeFileSync(f, Buffer.concat([Buffer.from([0]), Buffer.from(PAY)])), undefined, "remaining");
   check("made to look like a test", (f) => fs.writeFileSync(f, 'import { test } from "node:test";\n' + PAY));
   check("called an example", (f) => fs.writeFileSync(f, PAY.replace("// pay", "// looks like this, for example:")));
   check("env deleted", (f) => fs.unlinkSync(f), ".env");

@@ -5,8 +5,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { afterRepair, pocketNote } from "../lib/after-scan.js";
-import { formatReport } from "../lib/report.js";
+import { formatReport, PAID_CHECKS } from "../lib/report.js";
 
 const result = (findings = [], change = {}) => ({ target: "app", examined: 3, skipped: 0, truncated: false, status: "completed", coverage: { gaps: {} }, findings, notes: [], ...change });
 const finding = (severity) => ({ severity, title: "A finding", file: "a.js", line: 1, ruleId: "x.y", why: "Why.", fix: "Fix." });
@@ -60,6 +62,38 @@ test("an AI assistant's scan follows the saved choice to hide offers", async (t)
   Object.assign(process.env, { LOCALAPPDATA: dir, XDG_CONFIG_HOME: dir }); delete process.env.CAELO_NO_PROMPTS;
   const { roast } = await import("../lib/mcp.js");
   assert.equal(count(roast(project).content[1].text), 1);
+  // Assistants often run with a CI variable set. A person reads their answer, so the note stays there.
+  t.after(() => { if (before.CI === undefined) delete process.env.CI; else process.env.CI = before.CI; });
+  process.env.CI = "true";
+  assert.equal(count(roast(project).content[1].text), 1);
   process.env.CAELO_NO_PROMPTS = "1";
   assert.equal(count(roast(project).content[1].text), 0);
+});
+
+test("a CI log gets the result without an offer", (t) => {
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "caelo-upgrade-ci-")));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const project = path.join(dir, "project"); fs.mkdirSync(project); fs.writeFileSync(path.join(project, "index.js"), "export const a = 1;\n");
+  const CI = ["CI", "CONTINUOUS_INTEGRATION", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "BUILD_NUMBER", "TEAMCITY_VERSION", "PRE_COMMIT", "CAELO_NO_PROMPTS", "CAELO_GUARD_TOKEN"];
+  const scan = (extra) => {
+    const env = { ...process.env, LOCALAPPDATA: dir, XDG_CONFIG_HOME: dir }; for (const name of CI) delete env[name];
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL("../bin/caelo.js", import.meta.url)), project], { env: { ...env, ...extra }, encoding: "utf8", windowsHide: true });
+    assert.equal(r.status, 0, r.stderr); return r.stdout;
+  };
+  assert.equal(count(scan({})), 1);
+  for (const name of ["CI", "GITHUB_ACTIONS", "GITLAB_CI"]) {
+    const out = scan({ [name]: "true" });
+    assert.match(out, /grade: Solid/); assert.doesNotMatch(out, /Caelo Guard|Quick Fix|irthlabs|\$\d|caelo prompts off/, name);
+  }
+});
+
+test("each text that says what the paid checks look for names exactly the checks that report today", async () => {
+  const names = PAID_CHECKS, read = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/\s+/g, " ");
+  assert.ok(names.length);
+  const { POCKET_ABOUT } = await import("../lib/pocket-cli.js"), notes = read("CHANGELOG.md").split(" ## ")[1], readme = read("README.md");
+  const texts = { offer: text(result()).split("\n").find((l) => l.includes("Caelo Guard")), help: POCKET_ABOUT.replace(/\s+/g, " "), notes, readme: readme.slice(readme.indexOf(" ## Caelo Pocket ")) };
+  const list = names.join(", and for ");
+  for (const [where, words] of Object.entries(texts)) assert.ok(words.includes(list), where + ": " + words.slice(0, 600));
+  for (const [where, words] of Object.entries({ ...texts, readme, code: read("lib/report.js") + read("lib/pocket-cli.js") + read("lib/after-scan.js") + read("lib/account-cli.js") }))
+    assert.doesNotMatch(words, /every Caelo check|also looks for the problems listed above|all (?:the )?paid checks/i, where);
 });
