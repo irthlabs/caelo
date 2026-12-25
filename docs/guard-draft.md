@@ -6,20 +6,20 @@ After reviewing and applying a paid Quick Fix plan, run:
 caelo guard draft <project> --preview <reviewed-preview-id> --digest <paid-plan-digest>
 ```
 
-Pipe the signed Quick Fix grant on stdin through your trusted credential handling
+Pipe the Quick Fix activation code on stdin through your trusted credential handling
 workflow. Never put it in an argument, repository file, shell history or PR body.
-Interactive terminal stdin is refused to avoid visible grant input. The caller
+Interactive terminal stdin is refused to avoid visible activation code input. The caller
 must first validate Guard access. `GITHUB_REPOSITORY` must identify the same
 repository as the local origin, using `owner/repository`.
 
 The command prints a sanitized, actionable local PR proposal. It checks the
-existing Quick Fix grant signature and project-bound paid offer, reconstructs the
+existing Quick Fix activation code signature and project-bound paid offer, reconstructs the
 exact reviewed preview identifier, requires a completed local apply, and compares
 current bytes with that apply's recorded output. Interrupted work, changed files,
-altered paid offers, incorrect preview IDs and wrong grants are refused.
+altered paid offers, incorrect preview IDs and wrong activation codes are refused.
 
 The proposal includes review, trusted validation, credential rotation and rollback
-guidance. It contains no patch, source bytes, original file content, grant, raw
+guidance. It contains no patch, source bytes, original file content, activation code, raw
 file paths or customer values. Redirect stdout to a private file if you want to
 retain it. The command changes no project files, index, branches or commits. It
 does not execute project scripts, Git hooks, `gh`, network requests or Git writes.

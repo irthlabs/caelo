@@ -6,8 +6,7 @@ Caelo never receives the code. caelo.sh is asked one question per run: is Guard 
 ## Setup (what the subscriber does)
 
 1. On caelo.sh, open Caelo Guard (account page, or `caelo guard` in a signed-in terminal). The setup page makes one
-   token per repository. Guard costs US$249/month for one repository. Additional repositories at US$99/month are
-   planned and not on sale yet.
+   token per repository. Guard costs US$249/month for one repository. Caelo Pocket covers up to five.
 2. Add the token as the repository secret `CAELO_GUARD_TOKEN`. Optional: `CAELO_SLACK_WEBHOOK`, `CAELO_ALERT_URL`.
    If the repository uses Dependabot, add the same token under Settings, Secrets and variables, Dependabot. GitHub
    does not give Actions secrets to Dependabot pull requests.
@@ -143,21 +142,3 @@ by the caller. Caelo does not authenticate that identity or mark the issue resol
 The evidence export uses `caelo-guard/v1` and contains counts, timestamp, comparison coverage and the supplied owner.
 It excludes code, file paths, secret values and repository identity. Unknown counts are null. Import it locally with
 `caelo passport <path> --guard ./reports/guard.json`. Evidence is written only when explicitly requested.
-
-## Server side (caelo/site, `workers/fixes`)
-
-- `POST /api/fixes/guard/setup/start` `{grant}`: checks the Ed25519 grant (signature, `v`, `iss`, `aud`, `kid`,
-  `exp`, `iat`), accepts each `jti` once, confirms Guard with Polar, and returns a 30 minute setup session.
-- `POST /api/fixes/guard/repos`, `/guard/repos/add`, `/guard/repos/remove`: list, add (or rotate the token of) and
-  remove repositories. Cookie or setup session, caelo.sh Origin only. The account's confirmed capacity (one with Guard, five with Pocket) is enforced in
-  one SQL statement. A new token is made only while Guard is active.
-- `POST /api/fixes/guard/ci` `{repository}`: bearer CI token only, refused with any Origin. The token must belong to
-  that repository, and Guard must be active by the same Polar check as the account page (a confirmed answer is
-  reused for at most 10 minutes; unknown means off).
-- Only keyed hashes of CI tokens and setup sessions are stored (migration `0007_guard_service.sql`).
-
-## Tests
-
-- CLI: `npm test` (`test/guard-ci.test.js` runs a copy of the CLI against a local stand-in server).
-- Worker: `node --test workers/fixes/*.test.mjs`. With `CAELO_CLI_DIR` set to this checkout, one more test runs the
-  real `caelo guard ci` against the real worker code.

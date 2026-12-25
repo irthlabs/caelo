@@ -115,7 +115,7 @@ test("3: work stopped at any write, in apply or undo, is finished or refused bef
         let refused = null;
         try { buildPlan(p.root, { fixers: z, dir: p.dir }); } catch (error) { refused = error; }
         assert.deepEqual(p.snapshot(), broken, `${name}: a preview changes nothing`);
-        if (refused) assert.match(refused.message, /--undo/, name);
+        if (refused) assert.match(refused.message, /caelo undo/, name);
         else assert.ok(whole(broken), `${name}: a preview of half-done work`);
       }
       if (next === "apply") {
@@ -262,7 +262,7 @@ test("11: undo with edited files keeps the user's work and hands over the origin
       bury(p.dir);
     } else apply();
     p.write("src/x.js", "my own work\n");
-    assert.throws(() => undo(p.root, { dir: p.dir }), (e) => /src\/x\.js/.test(e.message) && /--undo --keep-edits/.test(e.message));
+    assert.throws(() => undo(p.root, { dir: p.dir }), (e) => /src\/x\.js/.test(e.message) && /caelo undo --keep-edits/.test(e.message));
     assert.equal(p.read("src/x.js"), "my own work\n");
     const r = undo(p.root, { dir: p.dir, keepEdits: true });
     assert.deepEqual(r.restored, ["src/y.js"]);

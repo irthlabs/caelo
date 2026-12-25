@@ -2,7 +2,7 @@
 
 # Caelo
 
-**Catch leaked credentials, risky database rules, and unguarded AI routes before you ship.**
+**Catch leaked credentials, tables with no row-level security, and AI routes with no rate limit before you ship.**
 
 ## Quickstart
 
@@ -83,7 +83,7 @@ HIGH (1)
 
 Caelo matches known leak patterns in files. It does not run your app, so a clean scan is not proof the app is secure.
 After applying a fix, rerun npx caelo . from the project folder to check the result.
-Not checked by this free scan: forged login tokens, guessable reset codes, reused 2FA codes, database functions that skip access rules, database rules that are open to everyone, and commands built from user input. A clean result says nothing about those.
+Not checked by this free scan: forged login tokens, guessable reset codes, reused 2FA codes, database functions that skip access rules, database rules that are open to everyone, commands built from user input, pages and API routes with no sign-in check, webhooks with no signature check, and secrets passed to the browser in next.config. A clean result says nothing about those.
 Irth Labs can verify these findings, check the rest and give you a fixed quote for repairs. Request an App Health Check at https://www.irthlabs.com/start?service=app-health-check
 ```
 <!-- sample-output:end -->
@@ -128,7 +128,7 @@ privacy (`ai-prompt`, `ai-privacy`), agents and retrieval (`ai-agent`, `ai-rag`)
 to other users' data (`idor`, `access`), AI cost tracking (`accounting`) and eval scoring (`evals`).
 
 You can still turn them on with `CAELO_CANDIDATE_RULES`. Give it a comma list of rule ids, a family
-such as `firebase`, or `1` for all of them. Their findings are then marked as candidates.
+such as `firebase`, or `1` for all of them. Their findings are then marked `[experimental]`.
 
 The grade starts at 100 and loses 25 per critical, 12 per high, 5 per medium and 2 per low finding:
 90 and up is `Solid`, 70 and up `Needs work`, 40 and up `At risk`, below that `Critical`.
@@ -136,10 +136,15 @@ The grade starts at 100 and loses 25 per critical, 12 per high, 5 per medium and
 ## What it deliberately does not flag
 
 - Keys that are meant to be public: Supabase anon and `sb_publishable_` keys, Stripe publishable keys,
-  Firebase web config, PostHog, Sentry, Maps and similar.
+  Firebase web config, PostHog, Sentry and similar. A Google key counts as public when its line calls Google Maps,
+  passes it as an `apiKey` property in JSX, or names Firebase, YouTube, reCAPTCHA, `PUBLIC` or `BROWSER`. The same key can
+  often call paid Google services, so restrict each of them in Google Cloud.
+- An AI route in a file that also checks a webhook signature. One signature check counts for every route in that file,
+  so look at the other routes yourself.
 - A local `.env` that is git-ignored. That is where secrets belong, so Caelo reports that it saw the
   file and does not flag the values inside. To know whether a file is tracked, Caelo reads `.git/index`
-  as data. It never runs `git`.
+  as data. When a repair is possible, it also asks the Git on your computer which files are ignored, with fixed
+  read-only commands.
 - Placeholders such as `sk_live_xxxxxxxx` or `your_key_here`, and the fixed `service_role` key that every
   local `supabase start` uses.
 - A browser-public variable name that only appears in prose (`.md`, `.txt`). Documentation does not ship
@@ -201,7 +206,7 @@ mise use -g npm:caelo
 npm install -g caelo
 ```
 
-Requires Node.js 18 or newer. The Nix flake supplies its own pinned runtime and locks the release source and npm dependency closure.
+Requires Node.js 18 or newer. The Nix flake supplies its own runtime and locked dependencies. It still installs Caelo 0.1.7, so use npm for the newest version.
 
 ## Local release records
 
@@ -232,7 +237,7 @@ or any MCP client. This build exposes five read-only tools.
 - `guard_policy` drafts a policy for human review. Try "Check renewals and watch AI spending."
   Inspect the listed checks and limitations, then supply the required data sources. No schedule or network target is activated by chat.
 
-Run `caelo connect --help` from a persistent installation to see the available settings formats. For example, `caelo connect cursor` prints a local MCP configuration. Review and merge only the Caelo entry into your client's settings. The paths are specific to this computer. Caelo does not edit settings or grant permissions. Local MCP tools work without a Caelo account. Never give a model your password, terminal code, recovery code or paid grant.
+Run `caelo connect --help` from a persistent installation to see the available settings formats. For example, `caelo connect cursor` prints a local MCP configuration. Review and merge only the Caelo entry into your client's settings. The paths are specific to this computer. Caelo does not edit settings or grant permissions. Local MCP tools work without a Caelo account. Never give a model your password, terminal code, recovery code or paid activation code.
 
 [Add Caelo to your AI tool](#add-caelo-to-your-ai-tool) has the one-click buttons. [The install guide](docs/install.md) has the exact settings for each client, including Windows.
 
@@ -256,17 +261,20 @@ Add to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
-  - repo: https://github.com/irthlabs/caelo
-    rev: v0.1.6
+  - repo: local
     hooks:
       - id: caelo
+        name: Caelo security scan
+        entry: npx --yes caelo@0.1.12 .
+        language: system
+        pass_filenames: false
 ```
 
-The v0.1.6 hook runs `npx -y caelo@0.1.6 .`, so its executable version agrees with the reviewed hook revision.
+The version is fixed, so a commit is checked by the same rules on every computer.
 
 ## Caelo Pocket
 
-**Caelo Pocket** costs **$999/month** and includes Guard for up to five repositories. It adds a review of each release. `caelo pocket release` reads the repository's GitHub settings, scans the checked-out commit with the free checks and the paid checks, and lists what failed and what still needs evidence, as text, JSON or a printable HTML report. The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. It does not test a running app, and a passing review does not prove that the application is secure.
+**Caelo Pocket** costs **US$999/month before tax** and includes Guard for up to five repositories. It adds a review of each release. `caelo pocket release` reads the repository's GitHub settings, scans the checked-out commit with the free checks and the paid checks, and lists what failed and what still needs evidence, as text, JSON or a printable HTML report. The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. It does not test a running app, and a passing review does not prove that the application is secure.
 
 The release tools are part of the paid plan. They are not in this package or this repository. Caelo downloads them from caelo.sh while the plan is active and checks their signature before it runs them. Your code and your GitHub token are not sent to caelo.sh. [Check plan availability](https://caelo.sh/pocket) or read a [sample report](https://caelo.sh/reports/pocket-example).
 
@@ -321,14 +329,14 @@ npx caelo --fix . --undo --keep-edits    # the same, but keep the files you edit
 
 After installing Caelo, run `caelo fix` from your project root. With no global install, use `npx caelo fix`. Read the masked changes, then type `apply` to approve every supported
 edit shown, including changes that can affect app behavior. Press Enter to stop. A signed-in terminal checks for
-your Quick Fix purchase after approval. Otherwise paste the grant when prompted. No purchase happens in the CLI.
+your Quick Fix purchase after approval. Otherwise paste the activation code when prompted. No purchase happens in the CLI.
 Caelo reports remaining findings, manual steps and any edits that need another preview.
 
 The short commands also accept a project path. JSON output and redirected input or output keep previews read-only.
 The older `caelo --fix <path>` remains a read-only preview. `caelo --fix` without a path retains its interactive approval.
 Use `caelo ./fix` or `caelo ./undo` to scan folders named after these commands. In scripts, an existing folder named
 `fix` or `undo` also wins for a bare name or that name with `--json`. For scripts, review
-`caelo --fix . --json`, then pass its `id` to `caelo --fix . --apply --all <id>` with the grant on standard
+`caelo --fix . --json`, then pass its `id` to `caelo --fix . --apply --all <id>` with the activation code on standard
 input. The ID selects the reviewed plan. A changed plan requires a fresh preview.
 
 The preview and `caelo undo` are free. `--apply` needs one Quick Fix purchase for the plan: the preview prints a
@@ -352,20 +360,20 @@ applies. You can also make the previewed changes yourself and rescan. Add `--jso
   of the edited files in Caelo's private folder and prints where. Those copies can hold secrets: delete them after use.
 - If an apply or undo is interrupted, the next apply or `--undo` first puts the files back. A preview asks you to do so.
   Do this before you copy the folder or move it to another disk: in the new place Caelo does not know about it.
-- A grant covers every change of the plan it was bought for, in any order and over several applies, also after an undo,
+- An activation code covers every change of the plan it was bought for, in any order and over several applies, also after an undo,
   and never a change that came later. In a terminal, `caelo fix` applies what you bought, leaves later changes out and
   lists them. Bought changes keep their numbers. New lines in `.env`, an existing
   `.env.example` and other line endings are fine. If you edited the lines of a bought change, or the file both above and
   below it, Caelo refuses instead of guessing, and says what you can do.
-- A grant is for one project folder on one computer. You can rename the folder or move it on the same disk. A copy, a new
+- An activation code is for one project folder on one computer. You can rename the folder or move it on the same disk. A copy, a new
   clone or a folder moved to another disk is another folder, even at the same path. New plans also identify
   the local Git checkout. Replacing its `.git` directory or worktree marker requires a new plan. Normal commits
   and branch switches keep that identity. Caelo still checks the exact edits before applying them.
-- In a terminal signed in with `caelo login`, Caelo fetches the grant from caelo.sh and sends only plan identifiers.
+- In a terminal signed in with `caelo login`, Caelo fetches the activation code from caelo.sh and sends only plan identifiers.
 - Caelo's private folder is `%LOCALAPPDATA%\caelo\quick-fixes` on Windows and `~/.local/state/caelo/quick-fixes` elsewhere. It
   keeps the original and new bytes of the last apply, which can contain secrets, until you undo it or apply again. It also
   keeps masked findings, salted hashes of the keys found, and the changes of a plan that can be bought, all without raw
-  secrets. Plans are deleted after 90 days, except one whose grant you used. Use a grant within 90 days of the preview.
+  secrets. Plans are deleted after 90 days, except one whose activation code you used. Use an activation code within 90 days of the preview.
   Nothing from this folder is sent.
 - Caelo never runs your code, so run your own tests after a change.
 - A key that was exposed stays exposed until you revoke it at its provider.
@@ -382,9 +390,9 @@ npx caelo --preview-fix . --file packages/api/.env
 
 The preview and apply commands require an installed Git executable. Use the host CLI for a writable project and persistent private plan storage.
 
-You can add the previewed rule yourself and rerun `npx caelo .` for free. When checkout is available, Quick Fix costs US$39 for every change in one repair plan for one project. The legacy preview below covers one .gitignore rule. Use `caelo --fix .` to preview a full repair plan. An eligible preview creates a private plan on this computer. The checkout link contains a random-salted plan identifier in its URL fragment. Your repository path, filenames, scan results and file contents stay on your computer. Keep the plan and use the same project and computer when redeeming your grant.
+You can add the previewed rule yourself and rerun `npx caelo .` for free. Quick Fix costs US$39 for every change in one repair plan for one project. The legacy preview below covers one .gitignore rule. Use `caelo --fix .` to preview a full repair plan. An eligible preview creates a private plan on this computer. The checkout link contains a random-salted plan identifier in its URL fragment. Your repository path, filenames, scan results and file contents stay on your computer. Keep the plan and use the same project and computer when redeeming your activation code.
 
-After payment, run `npx caelo --apply-fix .` and paste the grant when prompted. In a terminal signed in with `caelo login`, Caelo fetches the grant for you from caelo.sh, sending only the plan identifier. You can also pipe the grant to standard input. Caelo verifies the signature and the previewed inputs, appends the exact rule, checks it with Git and rescans. It preserves the contents of the `.env`. Rotate any credentials that may have been exposed before you added the rule. The free report continues to show the remaining findings and their recommended fixes.
+After payment, run `npx caelo --apply-fix .` and paste the activation code when prompted. In a terminal signed in with `caelo login`, Caelo fetches the activation code for you from caelo.sh, sending only the plan identifier. You can also pipe the activation code to standard input. Caelo verifies the signature and the previewed inputs, appends the exact rule, checks it with Git and rescans. It preserves the contents of the `.env`. Rotate any credentials that may have been exposed before you added the rule. The free report continues to show the remaining findings and their recommended fixes.
 
 ## Accounts and plans
 
@@ -394,7 +402,8 @@ Scanning never needs an account. You see the full results first, signed in or no
 | --- | --- | --- |
 | Free | Free | Unlimited local scans, full results and fixes, JSON output, the MCP server |
 | Quick Fix | US$39 per plan | Every approved change in one `caelo fix` plan for one repository, applied and checked on your machine. Each additional plan costs US$39. |
-| Caelo Guard | US$249/month | One GitHub repository included. Additional repositories at US$99/month are planned and not on sale yet. Includes CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
+| Caelo Guard | US$249/month | One GitHub repository. CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
+| Caelo Pocket | US$999/month before tax | Guard for up to five GitHub repositories, plus the release review `caelo pocket release`. To move from Guard, email arthi@caelo.sh before you pay. |
 
 To monitor one application, start with [the Guard setup guide](docs/guard-watch.md).
 Run `caelo guard watch` on a trusted runner and `caelo guard weekly` for the owner report.
@@ -410,13 +419,14 @@ The CLI never sees your password. The sign-in lasts 30 days and is kept in your 
 If Guard status is unconfirmed, retry the account check before paying again. Quick Fix purchases are listed separately.
 `npx caelo logout` signs out this terminal. The account page can sign out every terminal at once.
 
-After a scan in an interactive terminal, Caelo may offer sign-in or mention one paid option that fits a finding.
-It never asks in `--json`, `--mcp`, CI or piped output. Run `caelo prompts off`, or set `CAELO_NO_PROMPTS=1`, to
+After a scan in an interactive terminal, Caelo may offer sign-in or mention one paid option that fits.
+It never asks a question in `--json`, `--mcp`, CI or piped output. A report in an editor, a pipe or a clean scan can still end with one line about a
+paid plan and one about Irth Labs. CI and `--json` output have none. Run `caelo prompts off`, or set `CAELO_NO_PROMPTS=1`, to
 stop it. If you have a folder called `account`, `login`, `logout`, `connect`, `passport` or `guard`, scan it with `caelo ./account`.
 
 ## Who makes it
 
-Caelo is an MIT-licensed project from [Irth Labs](https://www.irthlabs.com), a cybersecurity research and engineering company.
+Caelo is an MIT-licensed project from [Irth Labs](https://www.irthlabs.com), a cybersecurity research and engineering practice.
 
 **A vulnerability should only have to be discovered once.**
 
@@ -424,7 +434,9 @@ Irth Labs also offers security reviews and repairs. When a completed scan has cr
 report ends with a link to [request an App Health Check](https://www.irthlabs.com/start?service=app-health-check).
 Opening it sends no report, project path or finding. The line never appears in `--json` output.
 
-Git awareness is limited to repository discovery within the selected scan folder. A root .git file can select linked-worktree metadata outside that folder. Only Git metadata and ignore files are read for this purpose. Caelo never executes Git. Selecting a subfolder does not read a parent repository's index.
+Git awareness is limited to repository discovery within the selected scan folder. A root .git file can select linked-worktree metadata outside that folder. Only Git metadata and ignore files are read for this purpose. When a repair is possible, Caelo also runs the installed Git with fixed read-only commands to check what is ignored. Selecting a subfolder does not read a parent repository's index.
+
+A scan reads up to 20,000 files and 16 MB of text, and files up to 1.5 MB. Files over a limit are named or counted as a coverage gap. A large log or data file such as `.csv` or `.json` that Git ignores is only mentioned.
 
 Incomplete scans preserve findings and return explicit coverage-gap counts. Their score and grade are unavailable, and the CLI returns 2 unless a critical finding requires exit 1.
 

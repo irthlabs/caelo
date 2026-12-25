@@ -22,6 +22,24 @@ Guard:
 Scans:
 
 - Caelo reads a code file that contains a NUL byte. It used to skip such a file without saying so, although Node and Python still run it.
+- Turning a token's signature check off (`"verify_signature": False`) no longer counts as a signed webhook.
+- A plain size limit, such as `express.json({ limit: "1mb" })` or `bodyParser.json({ limit: "1mb" })`, no longer counts as a rate limit.
+- A Google key that loads a map is now reported in most cases when the same file also hands it to Gemini. The report also says what to do with a Google key that only loads Google Maps.
+- Caelo reads `.gitignore` and the list of tracked files more like Git does. It used to miss a tracked `.env` file in a repository with SHA-256 hashes. It also missed a `.env` file that Git does not ignore because the rule starts with a space. Names in other letter case now match as they do in Git.
+- Several kinds of generated or hostile files close to 1.5 MB took minutes to read. They now take seconds.
+- A file that is too large to read is named. A log or a data file such as `.csv` or `.json` that Git ignores is only mentioned, and the scan still gets a score. A large code or SQL file always leaves the scan incomplete.
+- A folder with nothing to read says so.
+- The report names more of what the free scan does not check, and says that you must replace a leaked key yourself.
+- A finding from a check that is off by default is marked `[experimental]`. A misspelled name in `CAELO_CANDIDATE_RULES` is reported.
+
+Commands:
+
+- `caelo help` prints the help. A wrong option gets a short answer.
+- Started with `npx`, Caelo suggests commands that start with `npx caelo`, so you can paste them. They name your folder or say where to run them, and a folder's name can no longer run code in your terminal.
+- A repair preview shows the price of Quick Fix before the link. Applying a plan without an activation code says what is missing.
+- Guard commands say what Guard costs and where to get it when they need a plan.
+- `caelo account` names the plan that was refunded or ended, and says when a payment is not confirmed yet.
+- `caelo connect` accepts `claude-code`, `vs-code` and `gemini-cli`.
 
 ## 0.1.11
 

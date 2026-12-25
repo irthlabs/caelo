@@ -421,7 +421,7 @@ fs.writeSync = (fd, b, ...a) => { const r = real(fd, b, ...a); if (isEdit(b) && 
   const out = spawnSync(process.execPath, [script], { encoding: "utf8" });
   assert.match(out.stdout, /refused: .*src\/a\.js/, out.stdout + out.stderr);
   assert.equal(p.read("src/a.js"), "my own new text\n");
-  assert.throws(() => buildPlan(p.root, { fixers: twoFixers, dir: p.dir }), /--undo/);
+  assert.throws(() => buildPlan(p.root, { fixers: twoFixers, dir: p.dir }), /caelo undo in the project folder/);
   assert.throws(() => undo(p.root, { dir: p.dir }), /src\/a\.js/);
   fs.writeFileSync(p.at("src/a.js"), twoKeys()["src/a.js"]);
   assert.equal(undo(p.root, { dir: p.dir }).interrupted, true);
@@ -605,7 +605,7 @@ test("a finding added after the purchase is never covered, and never blocks what
     if (!used) {
       // The numbers of the last preview may mean something else, so the first try only switches to the bought plan.
       const before = p.snapshot();
-      assert.throws(() => p.apply([2]), /Preview again, then apply with the same grant/);
+      assert.throws(() => p.apply([2]), /Preview again, then apply with the same activation code/);
       assert.deepEqual(p.snapshot(), before);
     }
     const plan = p.preview();
@@ -872,7 +872,7 @@ test("a plan recorded when Caelo still moved keys into env files is refused, nev
   const [change] = placeChanges(project, JSON.parse(record));
   assert.ok(change.blocked, JSON.stringify(change));
   assert.match(change.blocked + " " + change.help, /older version of Caelo/);
-  assert.match(change.help, /caelo --fix/);
+  assert.match(change.help, /Run caelo fix again/);
   assert.ok(!change.edits, "nothing is written");
   assert.deepEqual(change.secrets, []);
 });

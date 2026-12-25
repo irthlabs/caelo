@@ -15,7 +15,7 @@ test("Caelo lists Pocket under security and says that its tools are part of the 
   assert.match(text(entry.source + "/skills/pocket/SKILL.md"), /^disable-model-invocation: true$/m);
   assert.match(text(entry.source + "/skills/pocket/SKILL.md"), /"release" with offline false[\s\S]*caeloScan/, "the skill accepts a release review");
   const readme = text("README.md");
-  assert.ok(readme.includes("$999/month** and includes Guard for up to five repositories"));
+  assert.ok(readme.includes("US$999/month before tax** and includes Guard for up to five repositories"));
   assert.ok(readme.includes("The release tools are part of the paid plan. They are not in this package or this repository."));
   assert.doesNotMatch(readme, /build-pocket-preview|check-install|without a subscription/);
   assert.ok(readme.includes("https://caelo.sh/pocket"));

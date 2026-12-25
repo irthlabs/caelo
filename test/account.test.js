@@ -211,7 +211,7 @@ test("at most one Caelo upgrade note per run, tied to the finding, and none with
   assert.equal(offers((await s.run(["."], { terminal: true })).out), 0, "subscribers, and everyone while Guard is not on sale, see none");
   const scan = (severity, ruleId) => ({ status: "completed", findings: [{ severity, ruleId }] });
   assert.match(guardNote(scan("high", "supabase.rls-not-enabled")), /checks SQL changes in one GitHub repository/);
-  assert.match(guardNote(scan("high", "x.y")), /Additional repositories at US\$99\/month are planned and not on sale yet/);
+  assert.match(guardNote(scan("high", "x.y")), /in one GitHub repository\. Caelo Pocket covers up to five\. See: caelo guard/);
   assert.equal(guardNote(scan("medium", "supabase.public-read-policy")), null);
   assert.equal(guardNote({ ...scan("high", "x.y"), status: "partial" }), null);
 });
@@ -303,7 +303,7 @@ test("a signed-in terminal fetches its Quick Fix, and a forged or misused grant 
   const before = s.requests.length;
   const unattended = await s.run(["--apply-fix", "."], { terminal: true, env: { CI: "1" } });
   assert.equal(unattended.code, 2);
-  assert.match(unattended.err, /pipe a grant/i);
+  assert.match(unattended.err, /pipe an activation code/i);
   assert.equal(s.requests.length, before);
   const ignore = path.join(s.project, ".gitignore");
   s.routes.grant = ({ claimDigest }) => [200, { grant: grant(claimDigest, other.privateKey) }];
@@ -319,7 +319,7 @@ test("a signed-in terminal fetches its Quick Fix, and a forged or misused grant 
   assert.match(ok.out, /verified the ignore rule for \.env/);
   assert.equal(fs.readFileSync(ignore, "utf8"), "/.env\n");
   assert.deepEqual(Object.keys(s.requests.at(-1).body), ["claimDigest"]);
-  assert.throws(() => applyFix(s.project, "made.up", { config }), /Invalid Quick Fix grant/);
+  assert.throws(() => applyFix(s.project, "made.up", { config }), /Invalid Quick Fix activation code/);
 });
 
 test("redirected login never issues codes; interactive approval explains the trust boundary", async t => {
@@ -385,7 +385,7 @@ test("Pocket account displays verified five-repository tier and included Guard",
   s.routes.account = () => [200, pocket];
   const result = await s.run(["account"]);
   assert.equal(result.code, 0, result.all);
-  assert.match(result.out, /Caelo Pocket \(US\$999\/month\)/);
+  assert.match(result.out, /Caelo Pocket \(US\$999\/month before tax\)/);
   assert.match(result.out, /Five GitHub repositories included/);
   assert.match(result.out, /Caelo Guard included/);
   assert.doesNotMatch(result.out, /retained|additional repository|249/);

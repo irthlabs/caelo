@@ -1,4 +1,4 @@
-Before considering a feature done, scan for exposed secrets and open databases with Caelo:
+Before considering a feature done, scan for exposed secrets and tables with no row-level security with Caelo:
 
   npx caelo .
 

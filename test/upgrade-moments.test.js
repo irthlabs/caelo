@@ -48,7 +48,7 @@ test("after a repair, one note says why the next change matters", () => {
 
 test("Pocket is mentioned to a Guard customer only while it is on sale and their plan covers one repository", () => {
   const guard = { state: "active", maxRepos: 1 }, pocket = { state: "none", available: true };
-  assert.match(pocketNote({ tier: "guard", guard, pocket }), /Caelo Pocket \(US\$999\/month\)[\s\S]*five GitHub repositories[\s\S]*https:\/\/caelo\.sh\/pocket/);
+  assert.match(pocketNote({ tier: "guard", guard, pocket }), /Caelo Pocket \(US\$999\/month before tax\)[\s\S]*five GitHub repositories[\s\S]*https:\/\/caelo\.sh\/pocket/);
   for (const account of [{ tier: "guard", guard, pocket: { ...pocket, available: false } }, { tier: "guard", guard }, { tier: "free", guard: { state: "none" }, pocket }, { tier: "pocket", guard, pocket }, { tier: "guard", guard: { ...guard, maxRepos: 5 }, pocket }])
     assert.equal(pocketNote(account), null);
 });
@@ -83,7 +83,7 @@ test("a CI log gets the result without an offer", (t) => {
   assert.equal(count(scan({})), 1);
   for (const name of ["CI", "GITHUB_ACTIONS", "GITLAB_CI"]) {
     const out = scan({ [name]: "true" });
-    assert.match(out, /grade: Solid/); assert.doesNotMatch(out, /Caelo Guard|Quick Fix|irthlabs|\$\d|caelo prompts off/, name);
+    assert.match(out, /grade: Solid/); assert.doesNotMatch(out, /Caelo Guard|Quick Fix|irthlabs\.com|\$\d|caelo prompts off/, name);
   }
 });
 

@@ -240,6 +240,15 @@ goose session --with-extension "caelo:npx -y caelo --mcp"
 
 ## Windows
 
+In PowerShell, a tool installed with npm needs its `.cmd` name in the lines above, because PowerShell takes the `--` for itself:
+
+```powershell
+claude.cmd mcp add --transport stdio --scope user caelo -- npx -y caelo --mcp
+codex.cmd mcp add caelo -- npx -y caelo --mcp
+opencode.cmd mcp add --global caelo -- npx -y caelo --mcp
+code --add-mcp '{\"name\":\"caelo\",\"command\":\"npx\",\"args\":[\"-y\",\"caelo\",\"--mcp\"]}'
+```
+
 If your tool cannot find `npx`, set `"command": "cmd"` and `"args": ["/c", "npx", "-y", "caelo", "--mcp"]`.
 
 ## What the tools can do

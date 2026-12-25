@@ -4,17 +4,17 @@
   "name": "caelo",
   "display_name": "Caelo",
   "version": "0.1.12",
-  "description": "Free local project checks for exposed keys, missing access controls and AI costs. Preview repairs and check your changes without uploading your files.",
+  "description": "Free local project checks for exposed keys, tables with no row-level security and AI costs. Preview repairs and check your changes without uploading your files.",
   "long_description": "Caelo checks project files for exposed keys, tracked environment files, missing Supabase row-level security and potential AI costs such as requests without rate limits. It reads files locally, never executes project code and masks detected secrets in reports. Ask for a repair plan, review the changes yourself, then rescan to see what remains. Ask for a proposed Caelo Guard monitoring policy in plain English. The five desktop tools leave your project unchanged. Made by Irth Labs.",
   "author": {
     "name": "Irth Labs",
     "url": "https://www.irthlabs.com"
   },
   "homepage": "https://caelo.sh",
-  "documentation": "https://github.com/arthi-arumugam-git/caelo#readme",
+  "documentation": "https://github.com/irthlabs/caelo#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/arthi-arumugam-git/caelo"
+    "url": "https://github.com/irthlabs/caelo"
   },
   "license": "MIT",
   "icon": "icon.png",
@@ -41,7 +41,7 @@
   "tools": [
     {
       "name": "roast_project",
-      "description": "Check a local project for exposed keys, missing access controls and AI spending risks. Returns a grade and repair guidance."
+      "description": "Check a local project for exposed keys, tables with no row-level security and AI spending risks. Returns a grade and repair guidance."
     },
     {
       "name": "plan_fixes",

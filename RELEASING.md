@@ -10,7 +10,7 @@ Only the founder publishes. Everything up to `npm publish` can be prepared and c
 2. `CHANGELOG.md` has an entry for the version, written for users.
 3. `npm test` passes. `node bin/caelo.js .` reports no findings. `npm pack --dry-run` lists only `bin/`,
    `lib/`, the documented `docs/guard-*` guides and helpers, `docs/caelo-guard.yml`, `README.md`, `LICENSE`, `package.json`.
-4. The desktop extension is repacked with this version (`D:\startup\caelo\README.md` has the steps) and
+4. The desktop extension is repacked with this version (`desktop-extension/README.md` has the steps) and
    `desktop-extension/caelo.mcpb` is committed.
 
 ## Release (founder)
@@ -27,8 +27,7 @@ mcp-publisher publish
 
 1. `npm view caelo version` shows the new version, and `npx caelo@latest --version` prints it.
 2. GitHub > Actions: the `ci` and `Publish Docker image` runs are green.
-3. In the site repository set the version in `scripts/caelo-release.json`, rebuild and deploy
-   (`node D:\startup\ops\deploy\deploy.mjs caelo --yes`).
+3. In the site repository set the version in `scripts/caelo-release.json`, rebuild and deploy.
 4. A security release: say so in the GitHub release notes and point at `CHANGELOG.md`.
 
 ## Security fixes
