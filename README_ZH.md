@@ -12,7 +12,7 @@ npx caelo .
 
 Caelo 是 Irth Labs 开发的免费本地安全 CLI 和 MCP 服务器，采用 MIT 许可证，需要 Node.js 18 或更新版本。扫描使用固定规则读取项目文件，不上传源代码，也不调用 AI 模型。首次使用 npx 可能需要下载 npm 包。
 
-![Caelo 扫描合成演示项目](./docs/assets/caelo-demo.gif)
+https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
 
 ## 快速开始
 

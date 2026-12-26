@@ -12,7 +12,7 @@ npx caelo .
 
 Caelo는 Irth Labs가 만드는 무료 로컬 보안 CLI 및 MCP 서버입니다. MIT 라이선스이며 Node.js 18 이상이 필요합니다. 고정 규칙으로 프로젝트 파일을 읽고 소스 코드를 업로드하지 않으며 AI 모델을 호출하지 않습니다. npx를 처음 실행하면 npm 패키지를 내려받을 수 있습니다.
 
-![합성 데모를 검사하는 Caelo](./docs/assets/caelo-demo.gif)
+https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
 
 ## 시작하기
 
