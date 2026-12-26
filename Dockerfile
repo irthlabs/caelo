@@ -13,7 +13,7 @@
 #
 #   docker run --rm -v "$PWD:/scan" ghcr.io/irthlabs/caelo /scan
 
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 # The CLI lives here, kept separate from the code it scans (mounted at /scan).
 WORKDIR /app
