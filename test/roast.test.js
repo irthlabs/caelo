@@ -22,7 +22,7 @@ import { formatReport, toJson } from "../lib/report.js";
 import { roast as mcpRoast } from "../lib/mcp.js";
 import { homedir } from "node:os";
 import { parseIndex, gitignoreCovers, gitignoreVerdict, globMatch } from "../lib/git.js";
-import { demoApp } from "./demo-app.js";
+import { demoApp, quietApp } from "./demo-app.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = path.join(ROOT, "bin", "caelo.js");
@@ -785,14 +785,16 @@ test("shipped text follows the house rules: no long dashes, no banned words, onl
   for (const price of readme.match(/\$\d[\d,]*\d/g) ?? []) assert.ok(allowed.has(price), `README price ${price} is not on the price list`);
 });
 
-test("the sample output in the README is what the current code prints", () => {
+test("the example app and its report in the README are what the current code has and prints", () => {
   const readme = readFileSync(path.join(ROOT, "README.md"), "utf8").replace(/\r\n/g, "\n");
   const block = /<!-- sample-output:start -->\n```text\n([\s\S]*?)\n```\n<!-- sample-output:end -->/.exec(readme);
   assert.ok(block, "README must contain the sample-output block");
-  const actual = formatReport(scanDefault(fixture(demoApp, "my-app-")), { footer: true });
+  const actual = formatReport(scanDefault(fixture(quietApp, "my-app-")), { footer: true });
   // Line 1 is the scanned path, which differs per machine; everything after it must match exactly.
   assert.equal(block[1].split("\n").slice(1).join("\n"), actual.split("\n").slice(1).join("\n"));
   assert.match(block[1].split("\n")[0], /^Caelo roast: /);
+  for (const file of ["app/api/agent/route.ts", "lib/usage.ts"])
+    assert.ok(readme.includes("`" + file + "`\n\n```ts\n" + quietApp[file] + "```\n"), `${file} in the README differs from the app that was scanned`);
 });
 
 // ---------------------------------------------------------------------------------------------

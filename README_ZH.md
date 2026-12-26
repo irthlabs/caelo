@@ -2,7 +2,7 @@
 
 # Caelo
 
-**在发布前检查凭据泄露、未启用行级安全的数据表，以及没有速率限制的 AI 接口。**
+**面向 AI 编写的应用的静态分析：找出能通过类型检查、能正常运行、结果却是错的代码。**
 
 ```bash
 npx caelo .
@@ -13,6 +13,15 @@ npx caelo .
 Caelo 是 Irth Labs 开发的免费本地安全 CLI 和 MCP 服务器，采用 MIT 许可证，需要 Node.js 18 或更新版本。扫描使用固定规则读取项目文件，不上传源代码，也不调用 AI 模型。首次使用 npx 可能需要下载 npm 包。
 
 https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
+
+## 一个例子
+
+```ts
+const USD_PER_OUTPUT_TOKEN = 15 / 1_000_000;
+const cost = usage.output_tokens ?? 0 * USD_PER_OUTPUT_TOKEN;
+```
+
+`??` 的优先级低于 `*`，所以单价从未生效。一次 2,000 个 token 的回复会被记为 2,000 美元，而实际成本是 3 美分。代码不会报错，类型也正确。Caelo 会报告这一行。[英文说明中的完整示例](./README.md#three-bugs-in-a-route-that-looks-finished)展示了同一个路由里的三个问题。
 
 ## 快速开始
 
@@ -34,7 +43,7 @@ claude mcp add caelo -- npx -y caelo --mcp
 
 ## 检查范围与限制
 
-默认检查包括支持的供应商密钥格式、Git 跟踪的环境文件、未启用行级安全的 Supabase 表，以及缺少速率限制或超时设置的 AI 路由。文件、框架和上下文覆盖有限，结果需要人工判断。
+默认检查包括单价未生效的 AI 成本计算、缺少速率限制或超时设置的 AI 路由、没有使用提示缓存的 Anthropic 循环、未启用行级安全的 Supabase 表、支持的供应商密钥格式，以及 Git 跟踪的环境文件。文件、框架和上下文覆盖有限，结果需要人工判断。
 
 Firebase 开放规则等候选检查默认关闭，可用 `CAELO_CANDIDATE_RULES` 开启。候选结果不会被描述为已经确认的漏洞。完整规则及默认状态见 [英文说明](./README.md#what-it-checks)。
 
