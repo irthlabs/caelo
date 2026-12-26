@@ -13,7 +13,7 @@ import { formatReport, PAID_CHECKS } from "../lib/report.js";
 const result = (findings = [], change = {}) => ({ target: "app", examined: 3, skipped: 0, truncated: false, status: "completed", coverage: { gaps: {} }, findings, notes: [], ...change });
 const finding = (severity) => ({ severity, title: "A finding", file: "a.js", line: 1, ruleId: "x.y", why: "Why.", fix: "Fix." });
 const text = (r, options = {}) => formatReport(r, { footer: true, offers: true, guardOffer: true, ...options });
-const GUARD = /Caelo Guard \(US\$249\/month\)/g;
+const GUARD = /Caelo Guard \(US\$249\/month before tax\)/g;
 const count = (s) => (s.match(GUARD) ?? []).length;
 
 test("a clean, complete scan says once what Guard adds, in the terminal and in an AI assistant", () => {

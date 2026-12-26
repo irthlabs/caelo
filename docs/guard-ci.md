@@ -6,7 +6,7 @@ Caelo never receives the code. caelo.sh is asked one question per run: is Guard 
 ## Setup (what the subscriber does)
 
 1. On caelo.sh, open Caelo Guard (account page, or `caelo guard` in a signed-in terminal). The setup page makes one
-   token per repository. Guard costs US$249/month for one repository. Caelo Pocket covers up to five.
+   token per repository. Guard costs US$249/month before tax for one repository. Caelo Pocket covers up to five.
 2. Add the token as the repository secret `CAELO_GUARD_TOKEN`. Optional: `CAELO_SLACK_WEBHOOK`, `CAELO_ALERT_URL`.
    If the repository uses Dependabot, add the same token under Settings, Secrets and variables, Dependabot. GitHub
    does not give Actions secrets to Dependabot pull requests.

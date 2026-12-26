@@ -488,7 +488,7 @@ test("commands that need Guard say so, with the price and where to get it", () =
   for (const args of [["guard", "watch"], ["guard", "weekly"], ["guard", "baseline"], ["guard", "init"], ["guard", "spend"]]) {
     const r = run(args, { env });
     assert.equal(r.status, 2, args.join(" "));
-    assert.match(r.stderr, /Caelo Guard is US\$249\/month for one GitHub repository: https:\/\/caelo\.sh\/features#guard/, args.join(" "));
+    assert.match(r.stderr, /Caelo Guard is US\$249\/month before tax for one GitHub repository: https:\/\/caelo\.sh\/features#guard/, args.join(" "));
   }
   for (const args of [["guard", "verify"], ["guard", "heartbeat"]]) {
     const r = run(args, { env });
@@ -520,7 +520,7 @@ test("an assistant is told which tools only read and that running a Guard policy
   const out = run(["--mcp"], { input: requests.map((r) => JSON.stringify(r)).join("\n") + "\n" }).stdout.trim().split("\n").map((l) => JSON.parse(l));
   const tools = out.find((m) => m.id === 2).result.tools;
   for (const tool of tools) assert.equal(tool.annotations?.readOnlyHint, true, tool.name);
-  assert.match(tools.find((t) => t.name === "guard_policy").description, /Running a policy needs Caelo Guard \(US\$249\/month\)/);
+  assert.match(tools.find((t) => t.name === "guard_policy").description, /Running a policy needs Caelo Guard \(US\$249\/month before tax\)/);
   assert.match(tools.find((t) => t.name === "passport_summary").description, /Free\./);
 });
 
@@ -587,4 +587,13 @@ test("an assistant hears about a file that was not read, in every tool that scan
   assert.deepEqual(JSON.parse(answer(planFixes(project, { dir }))).notReadBecauseGitIgnoresThem, ["data/export.json"]);
   assert.deepEqual(JSON.parse(answer(checkFixes(project, { findings: [{ ruleId: "secrets.google-api", file: "a.js" }] }, { dir }))).notReadBecauseGitIgnoresThem, ["data/export.json"]);
   assert.equal(JSON.parse(answer(passportSummary(project))).largeFilesNotReadBecauseGitIgnoresThem, 1);
+});
+
+test("every price in the tool and its documents says it is before tax, for all three plans", () => {
+  const files = ["README.md", "bin/caelo.js", ...["docs", "lib", "plugins"].flatMap((dir) => readdirSync(path.join(root, dir), { recursive: true })
+    .map((file) => dir + "/" + String(file).replaceAll("\\", "/")).filter((file) => /\.(js|md|json)$/.test(file)))];
+  const wrong = files.flatMap((file) => read(file).split("\n").filter((line) => /US\$(39|249|999)(?!\d)/.test(line))
+    .filter((line) => !/before tax/.test(line) || /US\$(249|999)(?!\/month before tax)/.test(line)).map((line) => file + ": " + line.trim().slice(0, 120)));
+  assert.deepEqual(wrong, []);
+  assert.deepEqual(files.filter((file) => /Tax may be added/.test(read(file))), []);
 });

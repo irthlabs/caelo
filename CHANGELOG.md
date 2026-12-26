@@ -10,6 +10,7 @@ Pocket:
 Offers:
 
 - A clean scan and a finished repair can end with one line about Caelo Guard. It is the same for every project and says nothing about what paid checks would find. `caelo prompts off` hides it.
+- Every price now says that it is before tax. Tax is added at checkout where it applies, for Quick Fix, Guard and Pocket alike.
 - If you answer the sign-in question with Enter, Caelo waits a week before it asks again.
 - Offers no longer appear in CI logs.
 

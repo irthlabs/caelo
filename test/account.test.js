@@ -94,7 +94,7 @@ test("login waits for approval, stores the token privately, then account and log
     quickFixes: { orders: [{ orderId: "order_abc123", createdAt: 1795910400, status: "refunded" }], more: false } }];
   const account = await s.run(["account"]);
   assert.equal(account.code, 0);
-  assert.match(account.out, /Plan: Caelo Guard \(US\$249\/month\)\nPaid until 2030-01-01, then renews monthly/);
+  assert.match(account.out, /Plan: Caelo Guard \(US\$249\/month before tax\)\nPaid until 2030-01-01, then renews monthly/);
   assert.match(account.out, /One GitHub repository included\. Each additional repository is US\$99\/month[\s\S]*order_abc123 {2}refunded/);
   assert.equal(s.requests.at(-1).headers.authorization, "Bearer " + TOKEN);
   assert.match(account.out, /Total capacity: 3/);
@@ -199,7 +199,7 @@ test("at most one Caelo upgrade note per run, tied to the finding, and none with
   s.seed({ offerGuard: true });
   const guard = await s.run(["."], { terminal: true });
   assert.equal(offers(guard.out), 1, guard.out);
-  assert.match(guard.out, /Caelo Guard \(US\$249\/month\)[^\n]*\nHide notes like this: caelo prompts off/);
+  assert.match(guard.out, /Caelo Guard \(US\$249\/month before tax\)[^\n]*\nHide notes like this: caelo prompts off/);
   execFileSync("git", ["init", "-q", s.project]);
   const both = await s.run(["."], { terminal: true });
   assert.match(both.out, /\$39 Quick Fix/);

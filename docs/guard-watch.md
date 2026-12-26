@@ -1,6 +1,6 @@
 # Guard for one production application
 
-Start with one business promise. For example, every settled renewal should give the paying account access through the correct date. Reconcile at the end of each reporting window, then add browser checks for the checkout page and login. Guard includes one GitHub repository for US$249/month. Every repository needs its own token and private home. Additional repositories at US$99/month are planned and not on sale yet.
+Start with one business promise. For example, every settled renewal should give the paying account access through the correct date. Reconcile at the end of each reporting window, then add browser checks for the checkout page and login. Guard includes one GitHub repository for US$249/month before tax. Every repository needs its own token and private home. Additional repositories at US$99/month are planned and not on sale yet.
 
 ## First run
 

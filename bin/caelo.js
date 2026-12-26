@@ -29,7 +29,7 @@ const USAGE = `usage:
   caelo --apply-fix <path>                            apply the previewed rule with the activation code on stdin
   caelo login            sign in through caelo.sh (optional; scans never need an account)
   caelo account          show your plan, what it includes and your purchases
-Caelo Guard plan, US$249/month for one GitHub repository (https://caelo.sh/features#guard):
+Caelo Guard plan, US$249/month before tax for one GitHub repository (https://caelo.sh/features#guard):
   caelo guard            check access and show where to open Guard in your browser
   caelo guard ci [path]  run Caelo Guard in CI (local results print without Guard)
   add --evidence <file>  export the Guard comparison for a Passport

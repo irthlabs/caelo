@@ -390,7 +390,7 @@ npx caelo --preview-fix . --file packages/api/.env
 
 The preview and apply commands require an installed Git executable. Use the host CLI for a writable project and persistent private plan storage.
 
-You can add the previewed rule yourself and rerun `npx caelo .` for free. Quick Fix costs US$39 for every change in one repair plan for one project. The legacy preview below covers one .gitignore rule. Use `caelo --fix .` to preview a full repair plan. An eligible preview creates a private plan on this computer. The checkout link contains a random-salted plan identifier in its URL fragment. Your repository path, filenames, scan results and file contents stay on your computer. Keep the plan and use the same project and computer when redeeming your activation code.
+You can add the previewed rule yourself and rerun `npx caelo .` for free. Quick Fix costs US$39 before tax for every change in one repair plan for one project. The legacy preview below covers one .gitignore rule. Use `caelo --fix .` to preview a full repair plan. An eligible preview creates a private plan on this computer. The checkout link contains a random-salted plan identifier in its URL fragment. Your repository path, filenames, scan results and file contents stay on your computer. Keep the plan and use the same project and computer when redeeming your activation code.
 
 After payment, run `npx caelo --apply-fix .` and paste the activation code when prompted. In a terminal signed in with `caelo login`, Caelo fetches the activation code for you from caelo.sh, sending only the plan identifier. You can also pipe the activation code to standard input. Caelo verifies the signature and the previewed inputs, appends the exact rule, checks it with Git and rescans. It preserves the contents of the `.env`. Rotate any credentials that may have been exposed before you added the rule. The free report continues to show the remaining findings and their recommended fixes.
 
@@ -401,8 +401,8 @@ Scanning never needs an account. You see the full results first, signed in or no
 | Plan | Price | What it includes |
 | --- | --- | --- |
 | Free | Free | Unlimited local scans, full results and fixes, JSON output, the MCP server |
-| Quick Fix | US$39 per plan | Every approved change in one `caelo fix` plan for one repository, applied and checked on your machine. Each additional plan costs US$39. |
-| Caelo Guard | US$249/month | One GitHub repository. CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
+| Quick Fix | US$39 per plan before tax | Every approved change in one `caelo fix` plan for one repository, applied and checked on your machine. Each additional plan costs US$39. |
+| Caelo Guard | US$249/month before tax | One GitHub repository. CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
 | Caelo Pocket | US$999/month before tax | Guard for up to five GitHub repositories, plus the release review `caelo pocket release`. To move from Guard, email arthi@caelo.sh before you pay. |
 
 To monitor one application, start with [the Guard setup guide](docs/guard-watch.md).
