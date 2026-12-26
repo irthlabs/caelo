@@ -47,6 +47,14 @@ test("installed-style Guard runner validates access, loads all checks, signs, de
   assert.equal((await run(["init"],{CAELO_GUARD_TOKEN:""})).code,2);
   assert.ok(!fs.existsSync(home));
   assert.equal((await run(["init"],{CAELO_GUARD_HOME:path.join(project,"trusted")})).code,2);
+  // A link above the private folder is common, for example a linked home. The folder itself must be real.
+  const kind=process.platform==="win32"?"junction":"dir",linked=path.join(dir,"linked");
+  fs.mkdirSync(path.join(dir,"disk"));fs.symlinkSync(path.join(dir,"disk"),linked,kind);
+  const above=await run(["init"],{CAELO_GUARD_HOME:path.join(linked,"trusted")});
+  assert.equal(above.code,0,above.out);assert.ok(fs.existsSync(path.join(dir,"disk","trusted","policy.json")));
+  assert.equal((await run(["baseline"],{CAELO_GUARD_HOME:linked})).code,2);
+  fs.symlinkSync(project,path.join(dir,"back"),kind);
+  assert.equal((await run(["init"],{CAELO_GUARD_HOME:path.join(dir,"back","trusted")})).code,2,"a link into the project is inside the project");
   const init=await run(["init"]);assert.equal(init.code,0,init.out);
   const now=Date.now()-100,generatedAt=new Date(now).toISOString();
   const write=(name,value)=>fs.writeFileSync(path.join(home,"inputs",name+".json"),JSON.stringify({generatedAt,complete:true,...value}));

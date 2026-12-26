@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { inflateRawSync } from "node:zlib";
@@ -25,9 +25,10 @@ function fixture(files) {
   return dir;
 }
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
-const run = (args, options = {}) => spawnSync(process.execPath, [bin, ...args], { encoding: "utf8", env: { ...process.env, ...options.env }, cwd: options.cwd, input: options.input ?? "" });
-// Settings and a sign-in are kept per person: a test uses a folder of its own, never this computer's.
-const ownSettings = (dir) => ({ LOCALAPPDATA: dir, XDG_CONFIG_HOME: dir });
+let settings;
+const run = (args, options = {}) => spawnSync(process.execPath, [bin, ...args], { encoding: "utf8", env: { ...process.env, ...ownSettings(settings ??= fixture({})), ...options.env }, cwd: options.cwd, input: options.input ?? "" });
+// Settings and a sign-in are kept per person: every run here uses a temporary folder, never this computer's.
+const ownSettings = (dir) => ({ LOCALAPPDATA: dir, XDG_CONFIG_HOME: dir, XDG_STATE_HOME: dir });
 const j = (...parts) => parts.join("");
 // The rate limit check runs in every scan; the sign-in check runs only when a scan asks for it.
 const AI_ROUTE = ["ai-spend.no-rate-limit", "ai-spend.unauthenticated-route"];
@@ -366,8 +367,29 @@ test("the command that takes an env file out of Git runs no code from the folder
 test("a repair preview and a Passport mention the large file that Git ignores", () => {
   const project = fixture({ "a.js": "1;\n", ".gitignore": "data/\n", "data/export.json": "x".repeat(1_600_000) }), env = ownSettings(fixture({}));
   execFileSync("git", ["init", "-q", project]);
-  assert.match(run(["--fix", project], { env }).stdout, /Git ignores 1 file larger than 1\.5 MB, so Caelo did not read it: data\/export\.json/);
+  const preview = run(["--fix", project], { env });
+  assert.equal(preview.status, 0, `status ${preview.status}, signal ${preview.signal}, ${preview.error ?? preview.stderr}`);
+  assert.match(preview.stdout, /Git ignores 1 file larger than 1\.5 MB, so Caelo did not read it: data\/export\.json/);
   assert.match(run(["passport", project, "--project", "Shop", "--out", path.join(fixture({}), "p.json")], { env }).stdout, /Git ignores 1 file larger than 1\.5 MB, so Caelo did not read it: data\/export\.json/);
+});
+
+test("a linked home folder can keep repair plans and Passports, and a linked Caelo folder cannot", () => {
+  const link = (target, at) => { symlinkSync(target, at, process.platform === "win32" ? "junction" : "dir"); return at; };
+  const project = fixture({ "a.js": "1;\n" }), refused = /cannot be applied or used by its identifier/;
+  const passport = (env) => run(["passport", project, "--project", "Shop", "--out", path.join(fixture({}), "p.json")], { env });
+  const linked = link(fixture({}), path.join(fixture({}), "home"));
+  // The second one does not exist yet, as on a new computer.
+  for (const base of [linked, path.join(linked, ".local", "state")]) {
+    const env = ownSettings(base), preview = run(["--fix", project], { env });
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.doesNotMatch(preview.stdout, refused, base);
+    const made = passport(env);
+    assert.equal(made.status, 0, made.stderr);
+  }
+  const outside = fixture({});
+  link(fixture({}), path.join(outside, "caelo"));
+  assert.match(run(["--fix", project], { env: ownSettings(outside) }).stdout, refused);
+  assert.notEqual(passport(ownSettings(outside)).status, 0);
 });
 
 test("applying the ignore rule without an activation code says that none arrived", () => {

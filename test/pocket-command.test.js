@@ -173,8 +173,9 @@ test("the review starts at the top of the repository, whatever folder the comman
 test("a home folder that is a Git repository is never reviewed as if it were the project", async (t) => {
   const s = await repository(t), home = { HOME: s.base, USERPROFILE: s.base }, plain = path.join(s.base, "plain");
   execFileSync("git", ["init", "-q", s.base], { stdio: "ignore", windowsHide: true }); fs.mkdirSync(plain);
-  for (const cwd of [plain, s.base]) {
-    const r = await s.run(["pocket", "release"], home, cwd);
+  const linked = `${s.base}-linked`; fs.symlinkSync(s.base, linked, process.platform === "win32" ? "junction" : "dir"); t.after(() => fs.rmSync(linked, { force: true, recursive: true }));
+  for (const [cwd, at] of [[plain, home], [s.base, home], [plain, { HOME: linked, USERPROFILE: linked }]]) {
+    const r = await s.run(["pocket", "release"], at, cwd);
     assert.equal(r.code, 2, r.all); assert.match(r.err, /home folder/); assert.doesNotMatch(r.all, /PROBE/);
   }
   assert.equal(s.requests.length, 0);

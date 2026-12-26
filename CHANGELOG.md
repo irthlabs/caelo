@@ -39,6 +39,7 @@ Commands:
 - A repair preview shows the price of Quick Fix before the link. Applying a plan without an activation code says what is missing.
 - Guard commands say what Guard costs and where to get it when they need a plan.
 - `caelo account` names the plan that was refunded or ended, and says when a payment is not confirmed yet.
+- Repairs, Passports and Guard's scheduled checks work when your home folder is a link or has a short Windows name. Caelo used to refuse its private folder there. If that happened to you, first delete the empty folder it left behind.
 - `caelo connect` accepts `claude-code`, `vs-code` and `gemini-cli`.
 
 ## 0.1.11
