@@ -23,9 +23,9 @@ test("evidence output is new, exclusive and outside the project even through a d
   assert.equal(fs.existsSync(path.join(project, "evidence.json")), false);
   const existing = path.join(folder, "existing.json");
   fs.writeFileSync(existing, "keep");
-  assert.throws(() => evidenceFile(existing, project), /must be new/);
+  assert.throws(() => evidenceFile(existing, project), /already exists/);
   assert.equal(fs.readFileSync(existing, "utf8"), "keep");
-  assert.throws(() => evidenceFile(path.join(folder, "missing", "report.json"), project), /existing writable folder/);
+  assert.throws(() => evidenceFile(path.join(folder, "missing", "report.json"), project), /folder does not exist/);
   assert.equal(fs.existsSync(path.join(folder, "missing")), false);
 });
 
@@ -33,7 +33,7 @@ test("failed operations remove reserved output and completed output survives abo
   const { folder, project } = fixture(t);
   const file = path.join(folder, "receipt.json");
   const reserved = evidenceFile(file, project);
-  assert.throws(() => evidenceFile(file, project), /must be new/);
+  assert.throws(() => evidenceFile(file, project), /already exists/);
   reserved.abort();
   assert.equal(fs.existsSync(file), false);
   const success = evidenceFile(file, project);

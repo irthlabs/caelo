@@ -1,1 +1,1 @@
-{"mcpServers":{"caelo":{"command":"npx","args":["-y","caelo@0.1.11","--mcp"]}}}
+{"mcpServers":{"caelo":{"command":"npx","args":["-y","caelo@0.1.12","--mcp"]}}}

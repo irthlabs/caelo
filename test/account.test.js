@@ -94,7 +94,7 @@ test("login waits for approval, stores the token privately, then account and log
     quickFixes: { orders: [{ orderId: "order_abc123", createdAt: 1795910400, status: "refunded" }], more: false } }];
   const account = await s.run(["account"]);
   assert.equal(account.code, 0);
-  assert.match(account.out, /Plan: Caelo Guard \(US\$249\/month\)\nPaid until 2030-01-01, then renews monthly/);
+  assert.match(account.out, /Plan: Caelo Guard \(US\$249\/month before tax\)\nPaid until 2030-01-01, then renews monthly/);
   assert.match(account.out, /One GitHub repository included\. Each additional repository is US\$99\/month[\s\S]*order_abc123 {2}refunded/);
   assert.equal(s.requests.at(-1).headers.authorization, "Bearer " + TOKEN);
   assert.match(account.out, /Total capacity: 3/);
@@ -164,9 +164,20 @@ test("offers appear only in an interactive terminal, after the results, and neve
   assert.equal(asked.code, 1);
   assert.ok(asked.out.startsWith(plain.out), "the full report comes first and is unchanged");
   assert.match(asked.out.slice(plain.out.length), /Optional: sign in[\s\S]*Sign in now\?/);
-  for (const options of [{}, { terminal: true, env: { CI: "true" } }, { terminal: true, env: { GITHUB_ACTIONS: "true" } }]) assert.equal((await s.run(["."], options)).out, plain.out);
+  assert.equal((await s.run(["."])).out, plain.out);
+  // CI gets the same report without any offer, exactly like someone who turned offers off.
+  const { out: without } = await s.run(["."], { env: { CAELO_NO_PROMPTS: "1" } });
+  assert.doesNotMatch(without, /sign in|irthlabs|US\$/i);
+  for (const options of [{ terminal: true, env: { CI: "true" } }, { terminal: true, env: { GITHUB_ACTIONS: "true" } }]) assert.equal((await s.run(["."], options)).out, without);
   const json = await s.run([".", "--json"], { terminal: true });
   assert.doesNotThrow(() => JSON.parse(json.out));
+  // Enter means not now: the question rests for a week. Turning offers on again brings it back at once.
+  assert.equal((await s.run(["."], { terminal: true })).out, plain.out, "not asked again right after");
+  const settings = path.join(path.dirname(s.sessionFile), "settings.json"), saved = JSON.parse(fs.readFileSync(settings, "utf8"));
+  assert.notEqual(saved.prompts, false);
+  fs.writeFileSync(settings, JSON.stringify({ ...saved, askedAt: saved.askedAt - 8 * 86400 }), { mode: 0o600 });
+  assert.match((await s.run(["."], { terminal: true, input: "\n" })).out, /Sign in now/, "asked again after a week");
+  await s.run(["prompts", "on"]);
   const yes = await s.run(["."], { terminal: true, input: "y\n" });
   assert.equal(yes.code, 1, "signing in keeps the scan's exit code");
   assert.match(yes.out, /Signed in as alice/);
@@ -188,7 +199,7 @@ test("at most one Caelo upgrade note per run, tied to the finding, and none with
   s.seed({ offerGuard: true });
   const guard = await s.run(["."], { terminal: true });
   assert.equal(offers(guard.out), 1, guard.out);
-  assert.match(guard.out, /Caelo Guard \(US\$249\/month\)[^\n]*\nHide notes like this: caelo prompts off/);
+  assert.match(guard.out, /Caelo Guard \(US\$249\/month before tax\)[^\n]*\nHide notes like this: caelo prompts off/);
   execFileSync("git", ["init", "-q", s.project]);
   const both = await s.run(["."], { terminal: true });
   assert.match(both.out, /\$39 Quick Fix/);
@@ -200,7 +211,7 @@ test("at most one Caelo upgrade note per run, tied to the finding, and none with
   assert.equal(offers((await s.run(["."], { terminal: true })).out), 0, "subscribers, and everyone while Guard is not on sale, see none");
   const scan = (severity, ruleId) => ({ status: "completed", findings: [{ severity, ruleId }] });
   assert.match(guardNote(scan("high", "supabase.rls-not-enabled")), /checks SQL changes in one GitHub repository/);
-  assert.match(guardNote(scan("high", "x.y")), /Additional repositories at US\$99\/month are planned and not on sale yet/);
+  assert.match(guardNote(scan("high", "x.y")), /in one GitHub repository\. Caelo Pocket covers up to five\. See: caelo guard/);
   assert.equal(guardNote(scan("medium", "supabase.public-read-policy")), null);
   assert.equal(guardNote({ ...scan("high", "x.y"), status: "partial" }), null);
 });
@@ -292,7 +303,7 @@ test("a signed-in terminal fetches its Quick Fix, and a forged or misused grant 
   const before = s.requests.length;
   const unattended = await s.run(["--apply-fix", "."], { terminal: true, env: { CI: "1" } });
   assert.equal(unattended.code, 2);
-  assert.match(unattended.err, /pipe a grant/i);
+  assert.match(unattended.err, /pipe an activation code/i);
   assert.equal(s.requests.length, before);
   const ignore = path.join(s.project, ".gitignore");
   s.routes.grant = ({ claimDigest }) => [200, { grant: grant(claimDigest, other.privateKey) }];
@@ -308,7 +319,7 @@ test("a signed-in terminal fetches its Quick Fix, and a forged or misused grant 
   assert.match(ok.out, /verified the ignore rule for \.env/);
   assert.equal(fs.readFileSync(ignore, "utf8"), "/.env\n");
   assert.deepEqual(Object.keys(s.requests.at(-1).body), ["claimDigest"]);
-  assert.throws(() => applyFix(s.project, "made.up", { config }), /Invalid Quick Fix grant/);
+  assert.throws(() => applyFix(s.project, "made.up", { config }), /Invalid Quick Fix activation code/);
 });
 
 test("redirected login never issues codes; interactive approval explains the trust boundary", async t => {
@@ -374,7 +385,7 @@ test("Pocket account displays verified five-repository tier and included Guard",
   s.routes.account = () => [200, pocket];
   const result = await s.run(["account"]);
   assert.equal(result.code, 0, result.all);
-  assert.match(result.out, /Caelo Pocket \(US\$999\/month\)/);
+  assert.match(result.out, /Caelo Pocket \(US\$999\/month before tax\)/);
   assert.match(result.out, /Five GitHub repositories included/);
   assert.match(result.out, /Caelo Guard included/);
   assert.doesNotMatch(result.out, /retained|additional repository|249/);

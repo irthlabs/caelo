@@ -32,8 +32,8 @@ False positives and false negatives are bugs, not vulnerabilities: please open a
 
 ## Paid repairs
 
-Quick Fix needs an explicit preview and an Ed25519-signed grant for that one plan. The plan stays in a private folder on
-your computer. The grant authorizes only the edits recorded in that plan, in the project folder it was made for. Before
+Quick Fix needs an explicit preview and an activation code (an Ed25519-signed grant) for that one plan. The plan stays in a private folder on
+your computer. The code authorizes only the edits recorded in that plan, in the project folder it was made for. Before
 writing, Caelo checks that the files are unchanged and saves the originals. After writing, it rescans, and it puts every
 file back when the check fails. `caelo undo` is free.
 

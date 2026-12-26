@@ -773,7 +773,7 @@ test("manifests agree on the version", () => {
 
 test("shipped text follows the house rules: no long dashes, no banned words, only the documented prices in output", () => {
   const shipped = ["README.md", "bin/caelo.js", ...["lib", "lib/fix"].flatMap((dir) => readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".js")).map((name) => `${dir}/${name}`))];
-  const prices = { "lib/report.js": ["$39"], "lib/quick-fix-cli.js": ["$39"], "lib/after-scan.js": ["$249", "$99", "$249", "$99"], "lib/account-cli.js": ["$99", "$999", "$249", "$249", "$99", "$249", "$99"] };
+  const prices = { "lib/report.js": ["$39", "$249"], "lib/pocket-cli.js": ["$999"], "lib/quick-fix-cli.js": ["$39"], "lib/after-scan.js": ["$249", "$999", "$249", "$249"], "lib/account-cli.js": ["$99", "$999", "$249", "$249", "$249"], "lib/account-api.js": ["$249"], "lib/mcp.js": ["$249"], "lib/fix/cli.js": ["$39", "$39", "$39", "$39"], "bin/caelo.js": ["$249"] };
   for (const rel of shipped) {
     const text = readFileSync(path.join(ROOT, rel), "utf8");
     assert.doesNotMatch(text, /[‒-―]/, `${rel} contains an en or em dash`);
@@ -781,7 +781,7 @@ test("shipped text follows the house rules: no long dashes, no banned words, onl
     if (rel !== "README.md") assert.deepEqual(text.match(/\$\d[\d,]*\d/g) ?? [], prices[rel] ?? [], `${rel} prices`);
   }
   const readme = readFileSync(path.join(ROOT, "README.md"), "utf8");
-  const allowed = new Set(["$39", "$99", "$249", "$999"]);
+  const allowed = new Set(["$39", "$249", "$999"]);
   for (const price of readme.match(/\$\d[\d,]*\d/g) ?? []) assert.ok(allowed.has(price), `README price ${price} is not on the price list`);
 });
 

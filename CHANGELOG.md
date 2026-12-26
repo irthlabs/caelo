@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+- Every price now says that it is before tax. Tax is added at checkout where it applies, for Quick Fix, Guard and Pocket alike.
+
+## 0.1.12
+
+Pocket:
+
+- `caelo pocket release` reviews a commit before you ship it. It reads the repository's GitHub settings, scans the code with the free checks and the paid checks, and lists what failed and what still needs evidence. The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. `caelo pocket guide` explains the evidence your team can add.
+- The Pocket tools are now part of the paid plan. Caelo downloads them from caelo.sh while the plan is active. The offline reviewer that shipped in 0.1.11 is no longer in this package.
+
+Offers:
+
+- A clean scan and a finished repair can end with one line about Caelo Guard. It is the same for every project and says nothing about what paid checks would find. `caelo prompts off` hides it.
+- If you answer the sign-in question with Enter, Caelo waits a week before it asks again.
+- Offers no longer appear in CI logs.
+
+Guard:
+
+- The job log lists every finding of the paid checks with its file, line and fix, also the ones that were there before. In CI, unless GitHub says that the repository is private, it gives only the rule, because anyone can read a public job log.
+- The fix prompt for such a finding no longer tells you to confirm the repair with the free scan, which does not run that check.
+- A gate for the database category now counts the paid check for Supabase views and functions.
+
+Scans:
+
+- Caelo reads a code file that contains a NUL byte. It used to skip such a file without saying so, although Node and Python still run it.
+- Turning a token's signature check off (`"verify_signature": False`) no longer counts as a signed webhook.
+- A plain size limit, such as `express.json({ limit: "1mb" })` or `bodyParser.json({ limit: "1mb" })`, no longer counts as a rate limit.
+- A Google key that loads a map is now reported in most cases when the same file also hands it to Gemini. The report also says what to do with a Google key that only loads Google Maps.
+- Caelo reads `.gitignore` and the list of tracked files more like Git does. It used to miss a tracked `.env` file in a repository with SHA-256 hashes. It also missed a `.env` file that Git does not ignore because the rule starts with a space. Names in other letter case now match as they do in Git.
+- Several kinds of generated or hostile files close to 1.5 MB took minutes to read. They now take seconds.
+- A file that is too large to read is named. A log or a data file such as `.csv` or `.json` that Git ignores is only mentioned, and the scan still gets a score. A large code or SQL file always leaves the scan incomplete.
+- A folder with nothing to read says so.
+- The report names more of what the free scan does not check, and says that you must replace a leaked key yourself.
+- A finding from a check that is off by default is marked `[experimental]`. A misspelled name in `CAELO_CANDIDATE_RULES` is reported.
+
+Commands:
+
+- `caelo help` prints the help. A wrong option gets a short answer.
+- Started with `npx`, Caelo suggests commands that start with `npx caelo`, so you can paste them. They name your folder or say where to run them, and a folder's name can no longer run code in your terminal.
+- A repair preview shows the price of Quick Fix before the link. Applying a plan without an activation code says what is missing.
+- Guard commands say what Guard costs and where to get it when they need a plan.
+- `caelo account` names the plan that was refunded or ended, and says when a payment is not confirmed yet.
+- Repairs, Passports and Guard's scheduled checks work when your home folder is a link or has a short Windows name. Caelo used to refuse its private folder there. If that happened to you, first delete the empty folder it left behind.
+- `caelo connect` accepts `claude-code`, `vs-code` and `gemini-cli`.
+
 ## 0.1.11
 
 Guard:

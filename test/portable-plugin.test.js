@@ -13,7 +13,7 @@ test("every host manifest names Caelo and starts the same published scanner", ()
   for (const file of ["plugins/caelo/mcp.json", "plugins/caelo/.mcp.json", "gemini-extension.json", "plugins/caelo/.claude-plugin/plugin.json"]) {
     const servers = json(file).mcpServers;
     assert.deepEqual(Object.keys(servers), ["caelo"], file);
-    assert.deepEqual(servers.caelo.args, ["-y", "caelo@0.1.11", "--mcp"], file);
+    assert.deepEqual(servers.caelo.args, ["-y", "caelo@0.1.12", "--mcp"], file);
   }
   for (const file of [".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json", ".github/plugin/marketplace.json"]) {
     const catalog = json(file);

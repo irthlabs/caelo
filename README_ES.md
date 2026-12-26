@@ -2,7 +2,7 @@
 
 # Caelo
 
-**Detecta credenciales expuestas, reglas de acceso arriesgadas y rutas de IA sin protección antes de publicar.**
+**Detecta credenciales expuestas, tablas sin seguridad a nivel de fila y rutas de IA sin límite de uso antes de publicar.**
 
 ```bash
 npx caelo .

@@ -1,6 +1,6 @@
 {
   "name": "caelo",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "mcpName": "io.github.arthi-arumugam-git/caelo",
   "description": "Caelo: free local security scanner for AI-built products. CLI and MCP server by Irth Labs.",
   "type": "module",
@@ -14,8 +14,6 @@
     "docs/guard-*.mjs",
     "docs/guard-*.yml",
     "docs/caelo-guard.yml",
-    "docs/pocket-*.md",
-    "docs/pocket-*.mjs",
     "README.md",
     "LICENSE",
     "!lib/attack-rules-a.js",
@@ -58,10 +56,10 @@
   "homepage": "https://caelo.sh",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/arthi-arumugam-git/caelo.git"
+    "url": "git+https://github.com/irthlabs/caelo.git"
   },
   "bugs": {
-    "url": "https://github.com/arthi-arumugam-git/caelo/issues"
+    "url": "https://github.com/irthlabs/caelo/issues"
   },
   "author": "Irth Labs <arthi@irthlabs.com> (https://www.irthlabs.com)",
   "license": "MIT",

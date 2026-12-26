@@ -35,5 +35,5 @@ icon, validate, and pack as above. After the last source change, repack and comp
 `node_modules/caelo/` file with the tarball before committing `caelo.mcpb`.
 
 - Homepage: https://caelo.sh
-- Source (MIT): https://github.com/arthi-arumugam-git/caelo
+- Source (MIT): https://github.com/irthlabs/caelo
 - Made by Irth Labs: https://www.irthlabs.com

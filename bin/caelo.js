@@ -6,8 +6,10 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { scanDir } from "../lib/scan.js";
+import { clean } from "../lib/rules.js";
 import { formatReport, toJson } from "../lib/report.js";
 import { VERSION } from "../lib/version.js";
+import { CAELO } from "../lib/command.js";
 
 const USAGE = `usage:
   caelo <path>           scan a folder and print the report
@@ -15,20 +17,21 @@ const USAGE = `usage:
   caelo connect <client> print local MCP settings (caelo connect --help lists clients)
   caelo passport <path>  create a signed, local release history (see caelo passport --help)
   caelo --mcp            run as an MCP server over stdio
-  caelo pocket --help    review existing security evidence offline
+  caelo pocket release   review a release before you ship it (Caelo Pocket plan; see caelo pocket --help)
   caelo fix [path]       review and approve repairs for this project
   caelo undo [path]      undo the last repair for this project
   caelo --fix <path>     preview repairs as diffs; writes nothing to the project
-  caelo --fix <path> --apply [--include 2,5]          apply the safe repairs and the ones you name with a paid grant
-  caelo --fix <path> --apply --all <id>               apply every supported repair in that reviewed preview with a paid grant
+  caelo --fix <path> --apply [--include 2,5]          apply the safe repairs and the ones you name with your activation code
+  caelo --fix <path> --apply --all <id>               apply every supported repair in that reviewed preview with your activation code
   caelo --fix <path> --undo [--keep-edits]            put the files of the last apply back
   add --receipt <file>   save local counts after an apply or undo
   caelo --preview-fix <path> [--file relative/.env]   preview one eligible .gitignore change
-  caelo --apply-fix <path>                            apply the previewed rule with a grant on stdin
+  caelo --apply-fix <path>                            apply the previewed rule with the activation code on stdin
   caelo login            sign in through caelo.sh (optional; scans never need an account)
   caelo account          show your plan, what it includes and your purchases
+Caelo Guard plan, US$249/month before tax for one GitHub repository (https://caelo.sh/features#guard):
   caelo guard            check access and show where to open Guard in your browser
-  caelo guard ci [path]  run Caelo Guard in CI (https://caelo.sh/features#guard; local results print without Guard)
+  caelo guard ci [path]  run Caelo Guard in CI (local results print without Guard)
   add --evidence <file>  export the Guard comparison for a Passport
   caelo guard init       initialize local Guard watch configuration
   caelo guard baseline   save a Guard baseline for local comparisons
@@ -38,10 +41,13 @@ const USAGE = `usage:
   caelo guard weekly     summarize the last seven days of signed runs
   caelo guard heartbeat  check for a missing, incomplete or late run
   caelo guard draft      prepare a Guard repair proposal for review
+Settings:
   caelo logout           sign this computer out
   caelo prompts off      hide sign-in and paid offers (caelo prompts on shows them again)
   caelo --version        print the version
   caelo --help           print this help
+
+With npx, start each command with npx caelo.
 
 exit codes: 0 no critical findings, 1 at least one critical finding, 2 incomplete coverage or internal error, 64 bad usage`;
 
@@ -49,10 +55,12 @@ const FLAGS = new Set(["--mcp", "--json", "--help", "-h", "--version", "-v"]);
 
 const ACCOUNT_COMMANDS = new Set(["login", "logout", "account", "guard"]);
 
+const isFolder = (name) => Boolean(statSync(name, { throwIfNoEntry: false })?.isDirectory());
+
 // A script may already scan a folder called "account". Outside a terminal an existing folder wins;
 // in a terminal, `caelo ./account` scans it.
 function isAccountCommand(argv) {
-  if (argv.length === 2 && argv[0] === "prompts") return argv[1] === "on" || argv[1] === "off";
+  if (argv[0] === "prompts") return !isFolder("prompts") || (argv.length > 1 && argv[1] !== "--json");
   if (argv.length !== 1 || !ACCOUNT_COMMANDS.has(argv[0])) return false;
   return Boolean(process.stdin.isTTY && process.stdout.isTTY) || !statSync(argv[0], { throwIfNoEntry: false })?.isDirectory();
 }
@@ -69,8 +77,12 @@ async function main() {
   // Keep "caelo pocket" and "caelo pocket --json" available for existing project folders.
   const folderForm = argv.length === 1 || (argv[1]?.startsWith("-") && !["-h", "--help"].includes(argv[1]));
   if (argv[0] === "pocket" && !(folderForm && statSync("pocket", { throwIfNoEntry: false })?.isDirectory())) {
-    const { runPocketReview } = await import("../lib/pocket-review.js");
-    process.exitCode = await runPocketReview(argv.slice(1));
+    const { runPocket } = await import("../lib/pocket-cli.js");
+    process.exitCode = await runPocket(argv.slice(1));
+    return;
+  }
+  if (argv.length === 1 && argv[0] === "help" && !isFolder("help")) {
+    console.log(USAGE);
     return;
   }
   if (isRepairCommand(argv)) {
@@ -123,7 +135,7 @@ async function main() {
 
   const unknown = flags.find((f) => !FLAGS.has(f));
   if (unknown) {
-    console.error(`unknown option: ${unknown}\n\n${USAGE}`);
+    console.error(`unknown option: ${unknown}\nTo scan a folder: ${CAELO} <path>. For every command: ${CAELO} --help`);
     process.exitCode = 64;
     return;
   }
@@ -152,6 +164,9 @@ async function main() {
     process.exitCode = 64;
     return;
   }
+  const { unknownCandidates } = await import("../lib/fix/compare.js");
+  const misspelled = unknownCandidates();
+  if (misspelled.length) console.error(`CAELO_CANDIDATE_RULES: no check is called ${misspelled.map((id) => clean(id, 100)).join(", ")}. ${misspelled.length === process.env.CAELO_CANDIDATE_RULES.split(",").filter((s) => s.trim()).length ? "This was an ordinary scan." : "The other names were used."}`);
   const result = scanDir(root);
   process.exitCode = result.findings.some((f) => f.severity === "critical") ? 1 : result.status === "partial" ? 2 : 0;
   if (flags.includes("--json")) {
@@ -159,13 +174,13 @@ async function main() {
     return;
   }
   const { eligibleFix } = await import("../lib/quick-fix.js");
-  const { afterScan, offersEnabled } = await import("../lib/after-scan.js");
+  const { afterScan, guardOfferHere, offersEnabled } = await import("../lib/after-scan.js");
   const offers = offersEnabled();
   const quickFix = eligibleFix(result)?.enrollment;
   const { loadFixers } = await import("../lib/fix/load.js");
   const { fixableCount } = await import("../lib/fix/engine.js");
   const fixable = fixableCount(root, result, await loadFixers());
-  console.log(formatReport(result, { footer: true, quickFix, offers, fixable }));
+  console.log(formatReport(result, { footer: true, quickFix, offers, guardOffer: guardOfferHere(), fixable }));
   // Interactive terminals only. Never changes the exit code set above.
   if (offers) await afterScan(result, { offered: quickFix === true });
 }

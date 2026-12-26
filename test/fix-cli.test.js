@@ -184,7 +184,7 @@ test(`interactive ${command.join(" ")} approval and the hidden grant prompt read
   child.stderr.on("data", (data) => {
     err += data;
     if (step === 0 && err.includes("Type apply")) { step++; child.stdin.write("apply\n"); }
-    if (step === 1 && err.includes("Paste the grant")) { step++; child.stdin.end(token + "\n"); }
+    if (step === 1 && err.includes("Paste the activation code")) { step++; child.stdin.end(token + "\n"); }
   });
   const code = await new Promise((resolve, reject) => child.once("close", resolve).once("error", reject));
   assert.equal(code, 0, err);
@@ -208,12 +208,12 @@ test("repair handoff explains purchase recovery and cancellation without changin
     assert.equal(apply.status, 2, apply.stderr);
     assert.match(apply.stderr, /Already purchased\? Run caelo login/);
     assert.match(apply.stderr, /Repair cancelled\. No changes were applied/);
-    assert.doesNotMatch(apply.stderr, /Invalid Quick Fix grant/);
+    assert.doesNotMatch(apply.stderr, /Invalid Quick Fix activation code/);
   }
   const declined = p.cli(["fix"], { input: "\n", env });
   assert.equal(declined.status, 1);
   assert.match(declined.stderr, /Repair cancelled\. No changes were applied/);
-  assert.doesNotMatch(declined.stderr, /Paste the grant/);
+  assert.doesNotMatch(declined.stderr, /Paste the activation code/);
   assert.equal(p.read("src/pay.js"), SOURCE);
   assert.equal(fs.existsSync(path.join(p.repo, ".gitignore")), false);
   p.noSecrets();
@@ -235,7 +235,7 @@ test("CI and JSON never ask for approval or grants, while explicit scripted gran
   for (const [args, mode] of [...CI_MARKERS.map((name) => [["fix"], { [name]: "true" }]), [["fix", "--json"], {}]]) {
     const r = p.cli(args, { input: `apply\n${token}\n`, env: { ...env, ...mode } });
     assert.equal(r.status, 1, r.stderr);
-    assert.doesNotMatch(r.stderr, /Type apply|Paste the grant|Already purchased/);
+    assert.doesNotMatch(r.stderr, /Type apply|Paste the activation code|Already purchased/);
     if (args.includes("--json")) assert.doesNotThrow(() => JSON.parse(r.stdout), r.stderr);
     assert.equal(p.read("src/pay.js"), SOURCE);
     assert.equal(fs.existsSync(path.join(p.repo, ".gitignore")), false);
@@ -243,14 +243,14 @@ test("CI and JSON never ask for approval or grants, while explicit scripted gran
   for (const [flags, mode] of [[["--json"], {}], ...CI_MARKERS.map((name) => [[], { [name]: "true" }])]) {
     const refused = p.cli(["fix", "--apply", "--all", plan.id, ...flags], { input: token + "\n", env: { ...env, ...mode } });
     assert.equal(refused.status, 2);
-    assert.match(refused.stderr, /pipe a grant/i);
+    assert.match(refused.stderr, /pipe an activation code/i);
     assert.ok(!refused.stderr.includes(token));
     assert.equal(p.read("src/pay.js"), SOURCE);
   }
   const applied = p.cli(["fix", "--apply", "--all", plan.id, "--json"], { input: token + "\n", env: { CI: "true" } });
   assert.equal(applied.status, 0, applied.stderr);
   assert.equal(JSON.parse(applied.stdout).applied.length, 2);
-  assert.doesNotMatch(applied.stderr, /Type apply|Paste the grant|Already purchased|unexpected account request/);
+  assert.doesNotMatch(applied.stderr, /Type apply|Paste the activation code|Already purchased|unexpected account request/);
   assert.ok(!(applied.stdout + applied.stderr).includes(token));
   assert.ok(!(applied.stdout + applied.stderr).includes(accountToken));
   p.noSecrets();
@@ -270,7 +270,7 @@ test("the shipped build offers the plan and applies only a grant signed by caelo
   assert.match(preview.stdout, /\| -.*\[redacted\]/);
   assert.equal(preview.stdout.match(/Revoke the old key/g).length, 1, "each step once");
   assert.doesNotMatch(preview.stdout, /not available yet/);
-  assert.doesNotMatch(preview.stdout, /\$\d/, "the price is on the page, not in the terminal");
+  assert.match(preview.stdout, /Quick Fix, US\$39 once for this whole plan/, "the paid step says what it costs before the link");
   const { digest } = JSON.parse(p.cli(["--fix", ".", "--json"]).stdout);
   assert.ok(preview.stdout.includes(`https://caelo.sh/fix#${digest}`), "the offer names this plan");
   assert.match(preview.stdout, /name it with --include 2/);
@@ -323,7 +323,7 @@ test("with applying on: the right grant applies, the result is explained, undo r
   fs.appendFileSync(path.join(p.repo, ".gitignore"), "mine\n");
   const refused = p.cli(["--fix", ".", "--undo"]);
   assert.equal(refused.status, 2);
-  assert.match(refused.stderr, /\.gitignore[\s\S]*--undo --keep-edits/);
+  assert.match(refused.stderr, /\.gitignore[\s\S]*caelo undo --keep-edits in the project folder/);
   const kept = p.cli(["--fix", ".", "--undo", "--keep-edits"]);
   assert.equal(kept.status, 0, kept.stderr);
   assert.match(kept.stdout, /left as they are:\n- \.gitignore/);
@@ -507,7 +507,7 @@ test("a signed-in terminal fetches its grant, sends digests only, and falls back
     const pasted = await run(["--apply", "--include", "2"], { input: grant(digest) + "\n" });
     assert.equal(pasted.code, 0, pasted.err);
     assert.match(pasted.err, message);
-    assert.match(pasted.err, /Paste the grant/);
+    assert.match(pasted.err, /Paste the activation code/);
     assert.match(pasted.err, /Already purchased\? Run caelo login/);
   }
   // After a paid apply the included attack checks are asked for with the same digest (the server refuses them here).

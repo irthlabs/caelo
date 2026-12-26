@@ -421,7 +421,7 @@ fs.writeSync = (fd, b, ...a) => { const r = real(fd, b, ...a); if (isEdit(b) && 
   const out = spawnSync(process.execPath, [script], { encoding: "utf8" });
   assert.match(out.stdout, /refused: .*src\/a\.js/, out.stdout + out.stderr);
   assert.equal(p.read("src/a.js"), "my own new text\n");
-  assert.throws(() => buildPlan(p.root, { fixers: twoFixers, dir: p.dir }), /--undo/);
+  assert.throws(() => buildPlan(p.root, { fixers: twoFixers, dir: p.dir }), /caelo undo in the project folder/);
   assert.throws(() => undo(p.root, { dir: p.dir }), /src\/a\.js/);
   fs.writeFileSync(p.at("src/a.js"), twoKeys()["src/a.js"]);
   assert.equal(undo(p.root, { dir: p.dir }).interrupted, true);
@@ -605,7 +605,7 @@ test("a finding added after the purchase is never covered, and never blocks what
     if (!used) {
       // The numbers of the last preview may mean something else, so the first try only switches to the bought plan.
       const before = p.snapshot();
-      assert.throws(() => p.apply([2]), /Preview again, then apply with the same grant/);
+      assert.throws(() => p.apply([2]), /Preview again, then apply with the same activation code/);
       assert.deepEqual(p.snapshot(), before);
     }
     const plan = p.preview();
@@ -781,18 +781,19 @@ test("verify says what is no longer detected, what remains and what is new", (t)
 test("verify is not fooled by a deleted, emptied, unreadable or disguised file, an unknown rule or a partial scan", (t) => {
   const p = project(t, basic());
   const plan = buildPlan(p.root, { fixers, dir: p.dir });
-  const check = (why, change, file = "src/pay.js") => {
+  const check = (why, change, file = "src/pay.js", list = "unproven") => {
     const saved = fs.readFileSync(p.at(file));
     change(p.at(file));
     const v = verifyFixes(p.root, { planId: plan.id, dir: p.dir });
     fs.writeFileSync(p.at(file), saved);
     assert.equal(v.nothingDetected, false, why);
     assert.ok(![...v.keysNotFound, ...v.noLongerDetected].some((f) => f.file === file), `${why}: not counted as fixed`);
-    assert.ok(v.unproven.some((f) => f.file === file && f.reason), `${why}: listed as unproven`);
+    assert.ok(v[list].some((f) => f.file === file && (f.reason || list === "remaining")), `${why}: listed as ${list}`);
   };
   check("deleted", (f) => fs.unlinkSync(f));
   check("emptied", (f) => fs.writeFileSync(f, "\n"));
-  check("made binary", (f) => fs.writeFileSync(f, Buffer.concat([Buffer.from([0]), Buffer.from(PAY)])));
+  // A NUL byte does not hide the key: Caelo reads the file and says that the key is still there.
+  check("made binary", (f) => fs.writeFileSync(f, Buffer.concat([Buffer.from([0]), Buffer.from(PAY)])), undefined, "remaining");
   check("made to look like a test", (f) => fs.writeFileSync(f, 'import { test } from "node:test";\n' + PAY));
   check("called an example", (f) => fs.writeFileSync(f, PAY.replace("// pay", "// looks like this, for example:")));
   check("env deleted", (f) => fs.unlinkSync(f), ".env");
@@ -871,7 +872,7 @@ test("a plan recorded when Caelo still moved keys into env files is refused, nev
   const [change] = placeChanges(project, JSON.parse(record));
   assert.ok(change.blocked, JSON.stringify(change));
   assert.match(change.blocked + " " + change.help, /older version of Caelo/);
-  assert.match(change.help, /caelo --fix/);
+  assert.match(change.help, /Run caelo fix again/);
   assert.ok(!change.edits, "nothing is written");
   assert.deepEqual(change.secrets, []);
 });

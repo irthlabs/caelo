@@ -1,7 +1,7 @@
 {
   "name": "caelo",
-  "version": "0.1.11",
-  "description": "Scan local code with Caelo. Use /caelo:pocket to review a sanitized summary of existing security evidence for one commit.",
+  "version": "0.1.12",
+  "description": "Scan local code with Caelo. Use /caelo:pocket to summarize the sanitized result of a Caelo Pocket release review.",
   "author": {
     "name": "Irth Labs",
     "url": "https://www.irthlabs.com"
@@ -31,7 +31,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "caelo@0.1.11",
+        "caelo@0.1.12",
         "--mcp"
       ]
     }
