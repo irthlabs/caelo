@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Every price now says that it is before tax. Tax is added at checkout where it applies, for Quick Fix, Guard and Pocket alike.
+- The finding for a model call with no timeout gives the right wait for each language: about 30 minutes in Python and about 15 in Node, whose `fetch` gives up on a silent server after five.
 
 ## 0.1.12
 

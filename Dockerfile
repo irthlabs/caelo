@@ -7,11 +7,11 @@
 # With no arguments the image starts the MCP server over stdio, so MCP clients
 # and catalogs can run it directly:
 #
-#   docker run --rm -i -v "$PWD:/scan" ghcr.io/arthi-arumugam-git/caelo
+#   docker run --rm -i -v "$PWD:/scan" ghcr.io/irthlabs/caelo
 #
 # Pass a folder to run the one-shot CLI scan instead (mount it at /scan):
 #
-#   docker run --rm -v "$PWD:/scan" ghcr.io/arthi-arumugam-git/caelo /scan
+#   docker run --rm -v "$PWD:/scan" ghcr.io/irthlabs/caelo /scan
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
 

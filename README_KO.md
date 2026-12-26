@@ -2,7 +2,7 @@
 
 # Caelo
 
-**배포 전에 자격 증명 노출, 행 수준 보안이 없는 테이블, 속도 제한이 없는 AI API를 점검하세요.**
+**AI가 작성한 앱을 위한 정적 분석. 타입 검사를 통과하고 실행도 되지만 결과가 틀린 코드를 찾습니다.**
 
 ```bash
 npx caelo .
@@ -13,6 +13,15 @@ npx caelo .
 Caelo는 Irth Labs가 만드는 무료 로컬 보안 CLI 및 MCP 서버입니다. MIT 라이선스이며 Node.js 18 이상이 필요합니다. 고정 규칙으로 프로젝트 파일을 읽고 소스 코드를 업로드하지 않으며 AI 모델을 호출하지 않습니다. npx를 처음 실행하면 npm 패키지를 내려받을 수 있습니다.
 
 https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
+
+## 예시
+
+```ts
+const USD_PER_OUTPUT_TOKEN = 15 / 1_000_000;
+const cost = usage.output_tokens ?? 0 * USD_PER_OUTPUT_TOKEN;
+```
+
+`??`는 `*`보다 우선순위가 낮아서 단가가 한 번도 곱해지지 않습니다. 2,000토큰 응답의 실제 비용은 3센트이지만 2,000달러로 기록됩니다. 오류가 나지 않고 타입도 맞습니다. Caelo는 이 줄을 보고합니다. [영문 문서의 전체 예시](./README.md#three-bugs-in-a-route-that-looks-finished)는 한 경로에 있는 세 가지 문제를 보여 줍니다.
 
 ## 시작하기
 
@@ -34,7 +43,7 @@ claude mcp add caelo -- npx -y caelo --mcp
 
 ## 검사 범위와 한계
 
-기본 검사는 지원하는 공급자 키 형식, Git이 추적하는 환경 변수 파일, 행 수준 보안이 활성화되지 않은 Supabase 테이블, 속도 제한이나 시간 제한이 없는 AI 경로 등을 다룹니다. 지원 파일과 문맥에 한계가 있으므로 결과를 직접 검토해야 합니다.
+기본 검사는 단가가 곱해지지 않은 AI 비용 계산, 속도 제한이나 시간 제한이 없는 AI 경로, 프롬프트 캐시를 쓰지 않는 Anthropic 반복문, 행 수준 보안이 활성화되지 않은 Supabase 테이블, 지원하는 공급자 키 형식, Git이 추적하는 환경 변수 파일 등을 다룹니다. 지원 파일과 문맥에 한계가 있으므로 결과를 직접 검토해야 합니다.
 
 Firebase 공개 규칙 등 일부 후보 검사는 기본으로 꺼져 있습니다. `CAELO_CANDIDATE_RULES`로 활성화할 수 있습니다. 전체 규칙과 기본 상태는 [영문 문서](./README.md#what-it-checks)를 확인하세요.
 

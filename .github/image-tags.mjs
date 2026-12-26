@@ -2,7 +2,7 @@ import { readFileSync, appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export function imageTags({ event, ref, sha, prerelease, version }) {
-  const image = "ghcr.io/arthi-arumugam-git/caelo";
+  const image = "ghcr.io/irthlabs/caelo";
   if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Expected a full source revision");
   if (event === "workflow_dispatch") return [`${image}:manual-${sha.slice(0, 12)}`];
   if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version) || ref !== `v${version}`) {

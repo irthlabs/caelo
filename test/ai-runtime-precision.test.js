@@ -55,6 +55,7 @@ test("no-timeout: an async Anthropic client in FastAPI fires; with timeout= it d
   const [f] = hits({ "app/main.py": py("") }, NT);
   assert.ok(f);
   assert.match(f.why, /30 minutes/);
+  assert.match(f.why, /about 30 minutes in Python and about 15 in Node/, "Node's fetch gives up on a silent server after five minutes");
   assert.equal(hits({ "app/main.py": py("timeout=30") }, NT).length, 0);
 });
 
