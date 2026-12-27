@@ -2,7 +2,22 @@
 
 # Caelo
 
-**Static analysis for the bugs AI-written apps ship: code that type-checks, runs and is still wrong.**
+[![npm version](https://img.shields.io/npm/v/caelo)](https://www.npmjs.com/package/caelo)
+[![license](https://img.shields.io/npm/l/caelo)](LICENSE)
+[![node](https://img.shields.io/node/v/caelo)](https://nodejs.org)
+
+**Deterministic security engineering for AI-written software: static analysis, reversible code repairs, continuous regression and spend monitoring, and signed release verification.**
+
+## Summary
+
+Most costly failures in AI-written software compile cleanly, pass type checks, and never throw an error. Cost arithmetic drops a multiplier (`tokens ?? 0 * price`), an agent route runs without a timeout or rate limit, a Supabase table or view bypasses row-level security, a canceled account keeps access, or a provider bill diverges from what the app recorded. Nothing crashed; every call was allowed.
+
+Caelo (by [Irth Labs](https://www.irthlabs.com)) is a local-first CLI and stdio MCP server that checks, repairs, monitors, and verifies these failure modes across the lifecycle of a codebase:
+
+- **Static code and config analysis:** scans source, SQL migrations, and `.env` files locally with fixed patterns and small state machines. Catches AI cost-arithmetic bugs, missing model timeouts and rate limits, missing prompt caching, exposed credentials, unignored `.env` files, missing Supabase RLS, Supabase views/functions that skip access rules, and non-constant-time secret comparisons. Reads files strictly as data, parses `.git/index` directly, never executes target code, never uploads source, and uses no LLM to judge findings.
+- **Reviewed, reversible code repairs:** generates masked line-level diffs before modifying disk (`caelo fix`), applies approved edits atomically with automatic rescan and rollback if a finding persists or a new one appears, and supports one-command revert (`caelo undo`).
+- **Continuous CI gates and production watch:** runs base-vs-head pull-request comparisons (`caelo guard ci`) to block confirmed new regressions by severity and category, and runs operator-hosted production checks (`caelo guard watch`, `spend`, `weekly`, `heartbeat`) covering billing-to-access reconciliation, request-level provider vs. application AI spend audits, synthetic user journeys, configuration drift, backup restore drills, dependency advisories, destructive SQL migrations, and Ed25519-signed run chains.
+- **Signed release records and commit-pinned release reviews:** generates Ed25519-signed local release histories (`caelo passport`) with SHA-256 fingerprint pinning, and runs commit-pinned release reviews inspecting GitHub repository/branch protections alongside full static checks to output exactly what passed, what failed, and what still needs evidence as text, JSON, or printable HTML.
 
 ## Quickstart
 
@@ -10,17 +25,21 @@
 npx caelo .
 ```
 
-Run this from your project folder. The dot tells Caelo to scan the current directory. To check a different folder, run `npx caelo ./my-app`.
-
-Caelo is a free security scanner, as a CLI and an MCP server. It looks for AI cost arithmetic that bills wrong, model calls with no timeout or rate limit, Supabase tables open to anyone with the public key, and leaked credentials. It reads your files with fixed rules: no AI model, no upload, no account. Matched keys are redacted in reports. Node.js 18 or later. MIT licensed.
+Run this from your project folder (the dot scans the current directory; pass `./my-app` for another folder). Local scans run offline on Node.js 18+, require no account, and redact matched secrets in reports. MIT licensed.
 
 https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
 
-[Example](#three-bugs-in-a-route-that-looks-finished) | [How it decides](#how-it-decides) | [Measured accuracy](#measured-on-projects-it-had-not-seen) | [Checks](#what-it-checks) | [Add to your AI tool](#add-caelo-to-your-ai-tool) | [Contribute](./CONTRIBUTING.md)
+[Capabilities](#capabilities-at-a-glance) | [Worked example](#three-bugs-in-a-route-that-looks-finished) | [How it decides](#how-it-decides) | [Measured accuracy](#measured-on-projects-it-had-not-seen) | [Checks](#what-it-checks) | [Add to your AI tool](#add-caelo-to-your-ai-tool) | [Contribute](./CONTRIBUTING.md)
 
-[![npm version](https://img.shields.io/npm/v/caelo)](https://www.npmjs.com/package/caelo)
-[![license](https://img.shields.io/npm/l/caelo)](LICENSE)
-[![node](https://img.shields.io/node/v/caelo)](https://nodejs.org)
+## Capabilities at a glance
+
+| Capability | Commands / Interfaces | What it verifies |
+| --- | --- | --- |
+| Static code & config analysis | `caelo <path>`, `--json`, `--mcp` | Cost arithmetic (`accounting.*`), missing timeouts/rate limits/prompt caching, exposed credentials & `.env` files, Supabase RLS, views/functions skipping access rules, timing-unsafe secret checks |
+| Masked, reversible repairs | `caelo fix`, `caelo undo` | Masked diff preview, safe vs. review-required edit split, atomic apply + rescan, automatic rollback on residual/new findings or incomplete coverage, one-command undo |
+| Pull-request regression gates | `caelo guard ci --base` | Base-vs-head scan isolating confirmed new regressions by category (`credentials`, `database`, `ai`, `other`), severity gates (`--fail-on-new`, `--fail-on-new-critical`), counts-only Slack/HTTPS alerts |
+| Production watch & spend audits | `caelo guard watch`, `spend`, `weekly`, `heartbeat`, `verify` | Revenue-to-access reconciliation, provider vs. app AI spend comparison (`provider.jsonl` vs `app.jsonl`), synthetic journeys, config baseline drift, backup restore drills, dependency advisories, destructive migrations, signed run receipts |
+| Signed release records & reviews | `caelo passport`, `caelo pocket release` | Ed25519-signed local release history with SHA-256 fingerprint pinning; commit-pinned release reviews checking GitHub settings, full rule sets, and explicit pass/fail/unproven evidence reports |
 
 ## Three bugs in a route that looks finished
 
@@ -114,129 +133,70 @@ Irth Labs can check those for you and give you a fixed quote for repairs. Reques
 
 </details>
 
-The whole app is in [`test/demo-app.js`](test/demo-app.js). A test fails if the code or the report shown here drifts
-from it. `[needs review]` marks a finding where the pattern is clear but the intent is not, such as a limit you set in a
-gateway that is not in the repository. Findings without the tag are matches Caelo is more confident about.
+The full fixture is in [`test/demo-app.js`](test/demo-app.js); CI fails if the code or report shown here drifts from CLI output. `[needs review]` marks a verified pattern whose risk depends on deployment context (such as an upstream gateway rate limit).
 
 ## How it decides
 
-Matching a leaked key is the easy part. These decisions are harder.
+Matching a leaked key is the easy part. These decisions are harder:
 
-- **Does anything limit the spend?** Caelo joins each route with the helpers it imports and the middleware in front of
-  it. A model call in `lib/answer.ts` is reported at the route that imports it. The same helper with no route is not
-  reported.
-- **Is this table really open?** SQL files are read together, in migration order. Row-level security counts when a later
-  file turns it on, when a `format()` loop does, or when an event trigger does it for new tables. A dropped table no
-  longer counts. The check runs only when browser code holds the anon key, because the same schema behind a
-  server-only client is not public.
-- **Would prompt caching save anything?** For an Anthropic loop with no `cache_control`, Caelo estimates the tokens in
-  the fixed part of the prompt (system prompt, tool list, imported constants) and compares them with the model's caching
-  minimum. In a conversation that keeps growing it reports from half that minimum. Shorter prompts are not reported.
-- **Which Supabase key is this?** The JWT is decoded locally. A `service_role` key is reported. An `anon` key is meant to
-  be public, so it is not.
-- **Does Git track this file?** Caelo parses `.git/index` itself: versions 2 to 4, SHA-1 and SHA-256, linked worktrees.
-- **What if the repository is hostile?** The scanned folder is untrusted input. Nothing in it is executed. Work per file is
-  bounded and tested against crafted files. Control, zero-width and text-direction characters are escaped, so a file name
-  cannot add a line to the report. If a file could not be read, the score is withheld and the scan does not exit with 0.
+- **Spend limits across files:** joins each route with imported helpers and upstream middleware. A model call inside `lib/answer.ts` is reported at the route that imports it; an unused helper is not flagged.
+- **SQL migration replay:** reads SQL files in version order. Row-level security counts when a later migration enables it, when a `format()` loop enables it, or when an event trigger covers new tables. Dropped tables are removed. The check runs only when browser code carries the Supabase anon key.
+- **Prompt caching thresholds:** estimates fixed-prefix tokens (system prompt, tool list, imported constants) against the target model's caching minimum before flagging missing `cache_control`.
+- **Local JWT decoding:** decodes Supabase JWTs locally to flag `service_role` keys while ignoring public `anon` keys.
+- **Binary Git index parsing:** reads `.git/index` directly (versions 2 to 4, SHA-1 and SHA-256, linked worktrees).
+- **Hostile-input hardening:** treats every scanned directory as untrusted input. Nothing is executed; per-file work is bounded and fuzz-tested; control, zero-width, and bidi characters are escaped so filenames cannot forge report lines; unreadable files withhold the score and prevent exit `0`.
 
 ## Measured on projects it had not seen
 
-A rule that works on the code it was written for proves little. On 10 Dec 2026 we froze a build and ran it on 300 public
-projects that no fix had been made from. The pass mark was written down first: at least 80% real warnings, a 95% Wilson
-lower bound of at least 60%, and at least 10 labelled warnings. Separate AI reviewers, told not to open the scanner's code,
-judged a sample against a written standard: up to 40 warnings per check and 5 per project.
+On 10 Dec 2026 we froze a build and evaluated it blind on 300 public repositories from which no rule had been written. Pass criteria were set upfront: at least 80% real warnings, a 95% Wilson lower bound of at least 60%, and at least 10 labelled warnings (reviewed independently without reading scanner source, up to 40 warnings per rule and 5 per repo).
 
 | Check | Real warnings | 95% interval |
 | --- | --- | --- |
 | `ai-reliability.no-timeout` | 33 of 40 | 68% to 91% |
 | `ai-spend.no-rate-limit` | 13 of 15 | 62% to 96% |
 
-Those two passed. The other checks that run by default fired too rarely in that test to prove. The cost check in the
-example above is one of them: it did not fire once. The row-level security check was right 36 times out of 40 in one
-earlier test and 5 out of 11 in the next. Checks that failed in this test are off by default.
-
-The rules have changed since, partly because of what this test showed. The figures describe that build, not the version
-you install.
+Both passed. Other default checks fired too rarely in that corpus to prove (the `??` cost rule above did not fire once; the RLS check measured 36/40 in an earlier run and 5/11 in the next). Rules that failed the bar stay off by default. Figures describe that frozen build, not the version you install.
 
 ## What it checks
 
-On by default:
+### Default rules
 
 | Check | Rule id | Severity |
 | --- | --- | --- |
-| AI cost tracking: a fallback such as `tokens ?? 0 * price`, where the price is never applied to `tokens` | `accounting.fallback-swallows-math` | medium |
-| AI reliability: an OpenAI, Anthropic or Gemini client or call with no timeout, on a path a user waits on | `ai-reliability.no-timeout` | medium (needs review) |
-| AI spend: AI routes with no rate limit, including routes that check no signed-in user | `ai-spend.no-rate-limit` | medium (needs review) |
-| AI spend: Anthropic conversation or tool loop with no `cache_control` | `ai-spend.no-prompt-cache` | medium (needs review) |
-| Supabase tables that no migration ever enables row-level security on, in a project whose browser code talks to Supabase | `supabase.rls-not-enabled` | high (needs review) |
-| A Supabase `service_role` JWT or `sb_secret_` key in a file | `secrets.supabase-service-role`, `secrets.supabase-secret` | critical |
-| Provider keys in files a running app can read: Stripe live keys, OpenAI, Anthropic, AWS access key ids, GitHub personal and OAuth tokens, SendGrid, Slack tokens, Google, private key blocks | `secrets.*` | critical or high |
-| Env files that git tracks, or that git can see and nothing ignores | `env.committed`, `env.not-ignored` | high |
+| AI cost tracking: fallback swallowing arithmetic (`tokens ?? 0 * price`) | `accounting.fallback-swallows-math` | medium |
+| AI reliability: OpenAI, Anthropic, or Gemini client/call with no timeout on user-facing paths | `ai-reliability.no-timeout` | medium (`needs review`) |
+| AI spend: AI routes without a rate limit (including unauthenticated endpoints) | `ai-spend.no-rate-limit` | medium (`needs review`) |
+| AI spend: Anthropic conversation or tool loop without `cache_control` | `ai-spend.no-prompt-cache` | medium (`needs review`) |
+| Supabase tables where no migration enables RLS (when browser code uses Supabase) | `supabase.rls-not-enabled` | high (`needs review`) |
+| Supabase `service_role` JWT or `sb_secret_` key in source | `secrets.supabase-service-role`, `secrets.supabase-secret` | critical |
+| Provider credentials in app-readable files (Stripe live, OpenAI, Anthropic, AWS, GitHub, SendGrid, Slack, Google, private key blocks) | `secrets.*` | critical / high |
+| `.env` files tracked by Git or unignored in the working tree | `env.committed`, `env.not-ignored` | high |
 
-Off by default, because too many of their warnings in our blind tests were not real risks, too few appeared to prove, or
-they are new and not measured yet:
+### Opt-in candidate rules (`CAELO_CANDIDATE_RULES`)
 
-| Check | Rule id | Real warnings in the latest blind test |
+Off by default where blind-test precision was below bar or sample counts were too small:
+
+| Check | Rule id | Latest blind test |
 | --- | --- | --- |
-| A server-only key behind a browser-public prefix | `browser.public-secret-name` | 7 of 16 |
-| A secret-named or server-only key in the `env` block of `next.config`, which Next.js ships to the browser with or without a prefix | `browser.next-config-env` | New, not measured yet |
-| Firestore, Storage and Realtime Database rules with no condition (`allow write: if true`, `".write": true`) | `firebase.open-rule` | 6 of 15 |
-| AI spend: a request handler that calls a model with the app's own key and checks no signed-in user | `ai-spend.unauthenticated-route` | 6 of 12 |
-| Postgres row-level-security policies whose condition is literally `true` | `supabase.permissive-policy`, `supabase.public-read-policy` | 2 of 8, 1 of 4 |
-| AI spend: no per-user credit, quota or usage cap anywhere in the project | `ai-spend.no-usage-cap` | 5 of 5, too few to prove |
+| Server-only key behind a browser-public prefix | `browser.public-secret-name` | 7 of 16 |
+| Secret-named or server-only key in `next.config` `env` | `browser.next-config-env` | New (unmeasured) |
+| Unconditional Firestore, Storage, or Realtime Database rules (`allow write: if true`) | `firebase.open-rule` | 6 of 15 |
+| Model-calling route using app key without session auth | `ai-spend.unauthenticated-route` | 6 of 12 |
+| Postgres RLS policies with literal `true` conditions | `supabase.permissive-policy`, `supabase.public-read-policy` | 2 of 8, 1 of 4 |
+| Missing per-user credit, quota, or usage cap | `ai-spend.no-usage-cap` | 5 of 5 (too few to prove) |
 
-This table is not the full list. More checks are off by default: AI output used unsafely (`ai-output`), prompts and
-privacy (`ai-prompt`, `ai-privacy`), agents and retrieval (`ai-agent`, `ai-rag`), MCP servers (`mcp`), CORS (`cors`), access
-to other users' data (`idor`, `access`), AI cost tracking (`accounting`) and eval scoring (`evals`).
+Additional opt-in rule families cover unsafe AI output (`ai-output`), prompts and privacy (`ai-prompt`, `ai-privacy`), agents and retrieval (`ai-agent`, `ai-rag`), MCP servers (`mcp`), CORS (`cors`), cross-user access (`idor`, `access`), cost accounting (`accounting`), and eval scoring (`evals`). Enable via `CAELO_CANDIDATE_RULES` (comma-separated rule IDs, a family name like `firebase`, or `1` for all); findings are tagged `[experimental]`.
 
-You can still turn them on with `CAELO_CANDIDATE_RULES`. Give it a comma list of rule ids, a family
-such as `firebase`, or `1` for all of them. Their findings are then marked `[experimental]`.
+**Scoring:** starts at 100 and subtracts 25 per critical, 12 per high, 5 per medium, and 2 per low finding (`90+` Solid, `70+` Needs work, `40+` At risk, `<40` Critical).
 
-The grade starts at 100 and loses 25 per critical, 12 per high, 5 per medium and 2 per low finding:
-90 and up is `Solid`, 70 and up `Needs work`, 40 and up `At risk`, below that `Critical`.
+### Deliberate non-flags and honest limits
 
-## What it deliberately does not flag
-
-- Keys that are meant to be public: Supabase anon and `sb_publishable_` keys, Stripe publishable keys,
-  Firebase web config, PostHog, Sentry and similar. A Google key counts as public when its line calls Google Maps,
-  passes it as an `apiKey` property in JSX, or names Firebase, YouTube, reCAPTCHA, `PUBLIC` or `BROWSER`. The same key can
-  often call paid Google services, so restrict each of them in Google Cloud.
-- An AI route in a file that also checks a webhook signature. One signature check counts for every route in that file,
-  so look at the other routes yourself.
-- A local `.env` that is git-ignored. That is where secrets belong, so Caelo reports that it saw the
-  file and does not flag the values inside. To know whether a file is tracked, Caelo reads `.git/index`
-  as data. When a repair is possible, it also asks the Git on your computer which files are ignored, with fixed
-  read-only commands.
-- Placeholders such as `sk_live_xxxxxxxx` or `your_key_here`, and the fixed `service_role` key that every
-  local `supabase start` uses.
-- A browser-public variable name that only appears in prose (`.md`, `.txt`). Documentation does not ship
-  to the browser.
-- SQL policies that a later migration drops or rewrites. Numbered migrations are replayed in version order and
-  judged on their final state.
-
-## Limits
-
-Caelo is a pattern scanner, and it is honest about that:
-
-- A clean scan is not proof the app is secure. Caelo does not understand your auth or business logic.
-- It cannot see your live database. Row-level security that was switched on by hand in the Supabase
-  dashboard does not appear in your files, so the SQL checks can be wrong in both directions.
-- It reads the working tree, not git history. A key you deleted last week is still in history.
-- It does not notice row-level security that a later migration switches off, that is lost when a table is dropped and
-  created again, or that is missing on a table older than the event trigger.
-- The AI checks match text. A comment that mentions a timeout or a rate limit can hide a finding, a model call two imports
-  away from its route is missed, and Caelo does not check which paths a limiter in middleware covers.
-- It cannot read a split or sparse Git index. There it goes by `.gitignore` alone, so it can miss a committed `.env` that
-  was ignored later.
-- It will sometimes flag a test fixture or an already-rotated key, and it will miss a secret that has
-  no recognizable format (a database password, a custom token).
-- It skips `node_modules`, `.git`, build output (`dist`, `build`, `out`, `.next` and similar), `vendor`,
-  virtualenvs, lockfiles, binary files, files over 1.5 MB, and symlinks. It stops after 20,000 files or
-  30 seconds, and says so.
+- **Ignored by design:** public keys (`anon`, `sb_publishable_`, Stripe publishable, Firebase web config, PostHog, Sentry, Google Maps/YouTube/reCAPTCHA/JSX `apiKey`), AI routes in files with webhook signature verification, git-ignored local `.env` files, placeholders (`sk_live_xxxxxxxx`) and the default `supabase start` key, prose-only mentions in `.md`/`.txt`, and SQL policies rewritten by later numbered migrations.
+- **Limits:** static patterns cannot prove runtime auth or business logic; dashboard-only Supabase RLS toggles are invisible locally; scans read the working tree (not Git history); later RLS disablement or table recreate/trigger-order edge cases are not tracked; comments mentioning timeouts/rate limits or model calls two imports away can mask findings; split/sparse Git indexes fall back to `.gitignore`; skips `node_modules`, `.git`, build outputs, `vendor`, virtualenvs, lockfiles, binaries, symlinks, and files over 1.5 MB, capping scans at 20,000 files, 16 MB of text, or 30 seconds with explicit coverage-gap reporting.
 
 ## Add Caelo to your AI tool
 
-Click a button, or run one line. Then ask your assistant to *"scan this project with Caelo"*.
+One click or one line, then ask your assistant to *"scan this project with Caelo"*.
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=caelo&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhZWxvIiwiLS1tY3AiXX0%3D)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Caelo-0098FF?style=flat-square)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522caelo%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522caelo%2522%252C%2522--mcp%2522%255D%257D)
@@ -246,78 +206,72 @@ Click a button, or run one line. Then ask your assistant to *"scan this project 
 [![Install in Goose](https://goose-docs.ai/img/extension-install-dark.svg)](https://goose-docs.ai/extension?cmd=npx&arg=-y&arg=caelo&arg=--mcp&id=caelo&name=Caelo&description=Free%20local%20security%20scanner)
 
 | Tool | Install |
-|---|---|
+| --- | --- |
 | Claude Code | `claude plugin marketplace add irthlabs/caelo` then `claude plugin install caelo@caelo` |
 | Codex | `codex plugin marketplace add irthlabs/caelo` then `codex plugin add caelo@caelo` |
 | Copilot CLI | `copilot plugin marketplace add irthlabs/caelo` then `copilot plugin install caelo@caelo` |
 | Gemini CLI | `gemini extensions install https://github.com/irthlabs/caelo` |
 | Claude Desktop | Open [`caelo.mcpb`](desktop-extension/caelo.mcpb) from Settings, Extensions |
-| Everything else | `npx -y caelo --mcp` as a stdio server. [Settings for more than 20 tools](docs/install.md) |
-
-Every option runs the same free scanner on your computer. No account or API key.
+| Claude Code skill | Copy [`claude-code-skill/caelo`](claude-code-skill/caelo) into `~/.claude/skills/` |
+| Everything else | `npx -y caelo --mcp` over stdio ([settings for 20+ tools](docs/install.md), or `caelo connect <client>`) |
 
 [![Caelo MCP server score on Glama](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo/badges/score.svg)](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo)
 
-Browse the server's tools and quality score on [Glama](https://glama.ai/mcp/servers/arthi-arumugam-git/caelo), or try it there before you install.
+**Read-only MCP tools (`caelo --mcp`):**
+- `roast_project`: scans a folder and returns the full report.
+- `plan_fixes`: returns numbered, value-masked repair steps for an editor agent.
+- `verify_fixes`: rescans after edits (including build directories for prior keys) and reports cleared, remaining, uncertain, and new findings.
+- `passport_summary`: returns aggregate counts from a fresh scan without accessing private keys or history.
+- `guard_policy`: drafts a `policy.json` proposal from plain English for human review (activates no schedule or network target).
 
-## Options and exit codes
+| Task | Local CLI | MCP server |
+| --- | --- | --- |
+| Start a scan | Run `npx caelo .` | Approve the scan in your editor |
+| Project access | Selected directory | Directory available to the server |
+| Output | Plain-text report or JSON | Tool result returned to the editor |
+| CI | Documented exit codes | Use the CLI for batch jobs |
+
+## Repairs, CI gates, production watch, and release records
+
+### Reviewed, reversible code repairs
 
 ```bash
-npx caelo .                 # scan the current folder
-npx caelo ./my-app          # scan a specific folder
-npx caelo <path> --json     # the same result as JSON
-npx caelo --fix <path>      # preview repairs as diffs; changes nothing
-npx caelo login             # optional: sign in through caelo.sh
-npx caelo account           # your plan, what it includes, your purchases
-npx caelo guard             # check access and see where to open Guard
-npx caelo logout
-npx caelo prompts off       # hide sign-in and paid offers
-npx caelo --version
-npx caelo --help
+caelo fix                  # preview masked diffs and approve once
+caelo undo                 # restore files from the last applied repair
+npx caelo --fix .          # read-only diff preview; modifies nothing
 ```
 
-Exit code `0` means a completed scan with no critical finding, `1` means at least one critical finding,
-`2` means incomplete coverage or an internal error, and `64` is bad usage. Output is plain text with no color codes, so it reads the same in a
-terminal, a pipe or a CI log.
+Applies run as one transaction: Caelo verifies files are unchanged since preview, saves originals, writes, and rescans. If a targeted finding persists, a new finding appears, or coverage is incomplete, every file rolls back automatically. Exposed keys in source are never moved automatically (rotate at the provider first). See [docs/repairs.md](docs/repairs.md).
 
-`--json` prints `schemaVersion` (1), `status`, `coverage`, `caelo` (version), `target`, `examined`, `skipped`, `truncated`, `score`, `grade`,
-`counts`, `findings` and `notes`. Each finding has `file`, `line`, `ruleId`, `title`, `severity`, a
-redacted `value`, `why`, `fix` and `confidence` (`confirmed`, `likely` or `needs_review`), plus `occurrences`
-when one browser-exposed variable name is used in several files.
+### Pull-request gates and production watch
 
-## Use it inside your editor (MCP)
+```bash
+# Baseline vs. head PR gate in GitHub Actions
+caelo guard ci ./app --base ./base --fail-on-new high --category ai --summary ./reports/review.md
 
-Caelo is also an MCP server, so you can scan your repo without leaving Cursor, Claude Code, Windsurf
-or any MCP client. This build exposes five read-only tools.
+# Operator-hosted production checks and request-level AI spend reconciliation
+caelo guard init && caelo guard baseline
+caelo guard watch
+caelo guard spend --budget 200
+caelo guard weekly --html
+caelo guard heartbeat
+caelo guard verify FILE PIN
+```
 
-- `roast_project` takes the folder path and returns the same report as the CLI.
-- `plan_fixes` takes the folder path and returns numbered repairs, with the changed lines masked, for your agent to make.
-- `verify_fixes` takes the folder path and the plan's `id` (or the earlier findings) and returns what is no longer
-  detected and why that is not proof, what remains, what is in doubt and what is new. With the `id` it also searches the
-  whole project, build folders included, for each key that was found.
-- `passport_summary` returns aggregate counts from a fresh scan. It cannot access private history or sign a Passport.
-- `guard_policy` drafts a policy for human review. Try "Check renewals and watch AI spending."
-  Inspect the listed checks and limitations, then supply the required data sources. No schedule or network target is activated by chat.
+- **CI gates ([docs/guard-ci.md](docs/guard-ci.md)):** compares base and head checkouts to isolate confirmed new regressions by category (`credentials`, `database`, `ai`, `other`), enforces `--fail-on-new` / `--fail-on-new-critical` (exiting `2` on incomplete coverage), and sends counts-only Slack/HTTPS alerts.
+- **Production watch ([docs/guard-watch.md](docs/guard-watch.md)):** reconciles billing events against access entitlements, audits provider vs. app AI spend JSONL exports, runs synthetic user journeys and performance checks, detects environment baseline drift, tests isolated backup restores, checks dependency advisories and destructive SQL migrations, correlates incidents to deployments, and signs hash-chained receipts with Ed25519.
 
-Run `caelo connect --help` from a persistent installation to see the available settings formats. For example, `caelo connect cursor` prints a local MCP configuration. Review and merge only the Caelo entry into your client's settings. The paths are specific to this computer. Caelo does not edit settings or grant permissions. Local MCP tools work without a Caelo account. Never give a model your password, terminal code, recovery code or paid activation code.
-
-[Add Caelo to your AI tool](#add-caelo-to-your-ai-tool) has the one-click buttons. [The install guide](docs/install.md) has the exact settings for each client, including Windows.
-
-## Run it in CI
-
-Fail a pull request when Caelo finds something critical:
+**Basic CI and pre-commit:**
 
 ```yaml
+# GitHub Actions
 - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
   with: { persist-credentials: false }
 - run: npx --yes caelo@0.1.12 .
 ```
 
-## Use it as a pre-commit hook
-
-Add to `.pre-commit-config.yaml`:
-
 ```yaml
+# .pre-commit-config.yaml
 repos:
   - repo: local
     hooks:
@@ -328,78 +282,84 @@ repos:
         pass_filenames: false
 ```
 
-The version is fixed, so a commit is checked by the same rules on every computer.
-
-## Repairs that can be undone
-
-```sh
-caelo fix     # preview every repair as a diff, then approve once
-caelo undo    # put the files back
-```
-
-With no global install, use `npx caelo fix`. An apply is one transaction. Caelo checks that no file changed since the
-preview, saves the originals, writes, and scans again. If a finding it meant to remove is still there, a new one appears or
-the scan is incomplete, every file goes back. An interrupted apply is rolled back by the next one.
-
-A key in your code is never moved for you: Caelo says how to revoke it and where to read the new one. **No longer detected
-is not the same as fixed.** A rescan cannot tell whether an SQL rule was run on your live database.
-
-The preview and `caelo undo` are free. Applying needs one Quick Fix purchase per plan, US$39 before tax. The
-[repair guide](docs/repairs.md) covers scripts, activation codes, `.env` files and what is stored on your computer.
-
-## Install it with a package manager
-
-Caelo runs fine with a one-off `npx caelo .`, but you can also install it for good:
+### Signed local release records and commit-pinned release reviews
 
 ```bash
-# Nix (locked release source and dependencies)
-nix run github:irthlabs/caelo -- .
-
-# mise (no plugin needed)
-mise use -g npm:caelo
-
-# npm, global
-npm install -g caelo
-```
-
-Requires Node.js 18 or newer. The Nix flake supplies its own runtime and locked dependencies. It still installs Caelo 0.1.7, so use npm for the newest version.
-
-## Use it as a Claude Code skill
-
-Prefer plain English over config? There's a Claude Code skill in [`claude-code-skill/caelo`](claude-code-skill/caelo). Copy that folder into `~/.claude/skills/` and ask Claude Code to *"run a Caelo security scan"*; it runs the scan and explains the findings.
-
-## Local release records
-
-Create a signed Passport from the parent of a project. Use a public label that is safe to share. Each export needs a new filename outside the project.
-
-```sh
 caelo passport ./app --project "Example Shop" --release v1 --out ./v1.json
-caelo passport verify ./v1.json
-caelo passport ./app --release v2 --latest --out ./v2.json
+caelo passport verify ./v1.json --fingerprint <trusted-sha256-hex>
 caelo passport export ./app --full-history --out ./history.json
 ```
 
-Share the fingerprint separately with the recipient. The signature can detect changes to a record. The sender supplies project labels and evidence. A signature cannot establish their identity, certify the software or prove a secret was revoked. The signed history includes aggregate counts and any attached measurements. Private decisions, paths, rule details, source and signing keys stay out of the file. The default export shares one observation. Only add `--full-history` to share the saved timeline, including its attached measurements.
+Passports create Ed25519-signed local release records with aggregate counts and optional attached repair, CI, or cost evidence while keeping private paths, source, and signing keys off the wire (see [docs/passport.md](docs/passport.md)).
 
-Use `caelo passport --help` for local review, monthly summaries, evidence imports and optional comparisons. See [the Passport guide](https://github.com/irthlabs/caelo/blob/master/docs/passport.md) for privacy, recovery and limits. Free local records require no subscription.
-
-## Caelo Pocket
-
-**Caelo Pocket** costs **US$999/month before tax** and includes Guard for up to five repositories. It adds a review of each release. `caelo pocket release` reads the repository's GitHub settings, scans the checked-out commit with the free checks and the paid checks, and lists what failed and what still needs evidence, as text, JSON or a printable HTML report. The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. It does not test a running app, and a passing review does not prove that the application is secure.
-
-The release tools are part of the paid plan. They are not in this package or this repository. Caelo downloads them from caelo.sh while the plan is active and checks their signature before it runs them. Your code and your GitHub token are not sent to caelo.sh. [Check plan availability](https://caelo.sh/pocket) or read a [sample report](https://caelo.sh/reports/pocket-example).
-
-The manual summary skill is instructions only and works with the JSON from a review. Select your assistant when prompted. Skip Eve for now because its installer removes the manual invocation setting.
+For full commit-level release sign-off, `caelo pocket release` inspects the repository's GitHub settings, scans the checked-out commit (including Supabase views/functions that skip access rules and timing-unsafe secret comparisons), and outputs what passed, what failed, and what still needs evidence as text, JSON, or printable HTML ([sample report](https://caelo.sh/reports/pocket-example)).
 
 ```sh
+# Optional manual summary skill (instructions only; keep raw reports and secrets out of chat)
 npx skills@1.12.2 add https://github.com/irthlabs/caelo/tree/master/plugins/caelo/skills/pocket --copy --no-telemetry
 ```
 
-Use `/caelo:pocket` with a sanitized summary and keep original reports, credentials and source code out of chat. Your model provider may receive the summary.
+## CLI reference, installation, and exit codes
 
-## Accounts and plans
+```bash
+# Install
+npm install -g caelo                # npm global (recommended for newest version)
+mise use -g npm:caelo               # mise
+nix run github:irthlabs/caelo -- .  # Nix flake (currently pinned to 0.1.7)
 
-Scanning never needs an account. You see the full results first, signed in or not, and a scan sends nothing.
+# Commands
+npx caelo .                         # scan current folder
+npx caelo <path> --json             # JSON (schemaVersion 1, coverage, score, grade, findings)
+npx caelo fix / undo                # preview, apply, or revert repairs
+npx caelo guard <subcommand>        # ci, init, baseline, watch, spend, weekly, heartbeat, verify
+npx caelo passport <subcommand>     # create, verify, export, month, history, review, benchmark
+npx caelo login / account / logout  # optional terminal sign-in via caelo.sh
+npx caelo prompts off               # hide interactive terminal prompts (or CAELO_NO_PROMPTS=1)
+```
+
+Exit codes: `0` completed with no critical findings, `1` critical finding or policy review triggered, `2` incomplete coverage or error, `64` invalid usage. Output is plain text without ANSI color codes. To scan a folder named after a subcommand (such as `account`, `guard`, `passport`, `fix`, `undo`), prefix it with `./` (e.g., `caelo ./account`).
+
+## How it is built
+
+- `lib/scan.js` traverses the folder, collects facts per file, and joins them after all files are read. Rules live in `lib/rules.js` (secrets, SQL, AI spend), `lib/accounting.js` (token/cost math), `lib/access-rules.js`, `lib/candidate-rules.js`, and `lib/recall-rules.js`. `lib/git.js` parses `.git/index`; `lib/report.js` formats output. None of these opens a network socket.
+- `lib/account-api.js` handles optional sign-in, signed module downloads, and configured Guard alerts. Local scans and MCP tools make zero network calls.
+- `@modelcontextprotocol/sdk` is the sole runtime dependency and loads only for `--mcp`.
+- Run `npm test`: every rule includes positive and negative cases, hostile-input latency bounds, and a self-scan verifying Caelo reports zero findings on its own repository.
+
+## Where the cost checks come from
+
+Most token-counting and scoring rules (`accounting`, `evals`) started as real bugs reported and merged upstream by Caelo's author:
+
+- Token totals missing cached input: [Pipecat](https://github.com/pipecat-ai/pipecat/pull/5163), [LiveKit Agents](https://github.com/livekit/agents/pull/6663), [Haystack](https://github.com/deepset-ai/haystack-core-integrations/pull/3717), [mcp-use](https://github.com/mcp-use/mcp-use/pull/2127)
+- Cached tokens double-counted: [OGX](https://github.com/ogx-ai/ogx/pull/6415)
+- Scores reported as `0.0` when nothing was measured: [Inspect Evals](https://github.com/UKGovernmentBEIS/inspect_evals/pull/2230), [CyberSecEval 4](https://github.com/UKGovernmentBEIS/inspect_evals/pull/2179), [TruLens](https://github.com/truera/trulens/pull/2738)
+
+Most of these checks stay off by default until they pass a blind corpus evaluation. These projects do not endorse Caelo.
+
+## Who makes it
+
+Caelo is an MIT-licensed project from [Irth Labs](https://www.irthlabs.com), a cybersecurity research and engineering practice.
+
+**A vulnerability should only have to be discovered once.**
+
+Irth Labs also offers human security reviews and repairs ([request an App Health Check](https://www.irthlabs.com/start?service=app-health-check); opening the link sends no report, path, or finding, and it never appears in `--json` or CI output).
+
+Git awareness stays inside the selected scan folder (a root `.git` file may point to linked-worktree metadata outside that folder; when a repair is possible, Caelo also runs installed Git with fixed read-only commands to verify ignore state). Incomplete scans preserve findings, report coverage gaps, omit score/grade, and exit `2` unless a critical finding requires `1`.
+
+## Show it off
+
+[![Scanned with Caelo](https://img.shields.io/badge/scanned%20with-Caelo-c8e630?labelColor=111111)](https://caelo.sh)
+
+```md
+[![Scanned with Caelo](https://img.shields.io/badge/scanned%20with-Caelo-c8e630?labelColor=111111)](https://caelo.sh)
+```
+
+The badge says a scan was run; it is not a certificate. If Caelo helped you catch a bug, [star the repository](https://github.com/irthlabs/caelo) or open an issue / PR via [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+<details>
+<summary>Accounts, optional hosted features, and plan terms</summary>
+
+Scanning never needs an account. You see full results locally first, signed in or not.
 
 | Plan | Price | What it includes |
 | --- | --- | --- |
@@ -408,93 +368,11 @@ Scanning never needs an account. You see the full results first, signed in or no
 | Caelo Guard | US$249/month before tax | One GitHub repository. CI checks, release rules, fix prompts, Slack and HTTPS alerts, and local AI spend comparisons. |
 | Caelo Pocket | US$999/month before tax | Guard for up to five GitHub repositories, plus the release review `caelo pocket release`. To move from Guard, email arthi@caelo.sh before you pay. |
 
-To monitor one application, start with [the Guard setup guide](docs/guard-watch.md).
-Run `caelo guard watch` on a trusted runner and `caelo guard weekly` for the owner report.
-Guard can block new problems by severity and category. Run `caelo guard spend` with two matching
-request-level exports to find missing or duplicate entries and cost differences. An optional budget
-applies to the provider export. See the [Guard guide](https://github.com/irthlabs/caelo/blob/master/docs/guard-ci.md)
-for the file format, limits and CI setup.
+**Caelo Pocket** costs **US$999/month before tax** and includes Guard for up to five repositories. The release tools are part of the paid plan. They are not in this package or this repository. Caelo downloads them from caelo.sh while the plan is active and checks their signature before it runs them. Your code and your GitHub token are not sent to caelo.sh. [Check plan availability](https://caelo.sh/pocket).
 
-`npx caelo login` shows a short code in an interactive terminal. Open <https://caelo.sh/account>, sign in and enter it under **Sign in a terminal**. Only approve a request you started when the code matches your own terminal. Never share it in chat.
-The CLI never sees your password. The sign-in lasts 30 days and is kept in your user config folder
-(`%LOCALAPPDATA%\caelo\account` on Windows, `~/.config/caelo/account` elsewhere), readable only by you.
-`npx caelo account` shows your plan and purchases. For Guard, choose **Open Caelo Guard** in the signed-in browser.
-If Guard status is unconfirmed, retry the account check before paying again. Quick Fix purchases are listed separately.
-`npx caelo logout` signs out this terminal. The account page can sign out every terminal at once.
+`npx caelo login` displays a one-time code to approve at <https://caelo.sh/account> under **Sign in a terminal** (30-day hashed token stored owner-only in `%LOCALAPPDATA%\caelo\account` or `~/.config/caelo/account`; the CLI never sees your password). Run `caelo prompts off` or set `CAELO_NO_PROMPTS=1` to suppress interactive terminal prompts.
 
-After a scan in an interactive terminal, Caelo may offer sign-in or mention one paid option that fits.
-It never asks a question in `--json`, `--mcp`, CI or piped output. A report in an editor, a pipe or a clean scan can still end with one line about a
-paid plan and one about Irth Labs. CI and `--json` output have none. Run `caelo prompts off`, or set `CAELO_NO_PROMPTS=1`, to
-stop it. If you have a folder called `account`, `login`, `logout`, `connect`, `passport` or `guard`, scan it with `caelo ./account`.
-
-## Compare ways to run Caelo
-
-| Task | Local CLI | MCP server |
-| --- | --- | --- |
-| Start a scan | Run `npx caelo .` | Approve the scan in your editor |
-| Project access | Selected directory | Directory available to the server |
-| Output | Terminal report or JSON | Tool result returned to the editor |
-| CI | Documented exit codes | Use the CLI for batch jobs |
-
-Both use fixed rules. Your editor may send the tool result to its configured model provider.
-
-## How it is built
-
-- `lib/scan.js` walks the folder, collects facts from each file and joins them once every file is read. The rules are
-  regular expressions and small state machines: secrets, SQL and AI spend in `lib/rules.js`, token and cost arithmetic in
-  `lib/accounting.js`, access rules in `lib/access-rules.js`, and the checks that are mostly off by default in
-  `lib/candidate-rules.js` and `lib/recall-rules.js`. `lib/git.js` parses `.git/index`. `lib/report.js` formats the result. None
-  of them opens a network connection.
-- `lib/account-api.js` handles account access, paid downloads and optional Guard notifications. Only explicitly configured
-  live Guard journeys contact test targets. A free project scan and the MCP tools operate locally.
-- The one dependency, `@modelcontextprotocol/sdk`, is loaded only for `--mcp`.
-- Tests: `npm test`. Every rule has a "should flag" case and a "should not flag" case, and one test
-  checks that Caelo scanning its own repository finds nothing.
-
-Found a false positive or a miss? Please open an issue with the smallest file that reproduces it.
-
-## Where the cost checks come from
-
-Most of the token-counting and scoring rules (`accounting`, `evals`) began as bugs found in other projects. These fixes by
-Caelo's author are merged:
-
-- Token totals that left out cached input: [Pipecat](https://github.com/pipecat-ai/pipecat/pull/5163), [LiveKit Agents](https://github.com/livekit/agents/pull/6663), [Haystack](https://github.com/deepset-ai/haystack-core-integrations/pull/3717), [mcp-use](https://github.com/mcp-use/mcp-use/pull/2127)
-- Cached tokens counted twice: [OGX](https://github.com/ogx-ai/ogx/pull/6415)
-- Scores of 0.0 when nothing had been measured: [Inspect Evals](https://github.com/UKGovernmentBEIS/inspect_evals/pull/2230), [CyberSecEval 4](https://github.com/UKGovernmentBEIS/inspect_evals/pull/2179), [TruLens](https://github.com/truera/trulens/pull/2738)
-
-Most of those rules are off by default until they pass a blind test like the one above. The projects do not endorse Caelo.
-
-## Who makes it
-
-Caelo is an MIT-licensed project from [Irth Labs](https://www.irthlabs.com), a cybersecurity research and engineering practice.
-
-**A vulnerability should only have to be discovered once.**
-
-Irth Labs also offers security reviews and repairs. When a completed scan has critical or high findings, the CLI and MCP
-report ends with a link to [request an App Health Check](https://www.irthlabs.com/start?service=app-health-check).
-Opening it sends no report, project path or finding. The line never appears in `--json` output.
-
-Git awareness is limited to repository discovery within the selected scan folder. A root .git file can select linked-worktree metadata outside that folder. Only Git metadata and ignore files are read for this purpose. When a repair is possible, Caelo also runs the installed Git with fixed read-only commands to check what is ignored. Selecting a subfolder does not read a parent repository's index.
-
-A scan reads up to 20,000 files and 16 MB of text, and files up to 1.5 MB. Files over a limit are named or counted as a coverage gap. A large log or data file such as `.csv` or `.json` that Git ignores is only mentioned.
-
-Incomplete scans preserve findings and return explicit coverage-gap counts. Their score and grade are unavailable, and the CLI returns 2 unless a critical finding requires exit 1.
-
-## Show it off
-
-Scanned and happy with the result? Add the badge to your README:
-
-```md
-[![Scanned with Caelo](https://img.shields.io/badge/scanned%20with-Caelo-c8e630?labelColor=111111)](https://caelo.sh)
-```
-
-[![Scanned with Caelo](https://img.shields.io/badge/scanned%20with-Caelo-c8e630?labelColor=111111)](https://caelo.sh)
-
-The badge says a scan was run. It is not a certificate.
-
-## Support and contribute
-
-If Caelo helped you find a problem, [star the repository](https://github.com/irthlabs/caelo). Report a false positive through the issue templates, or read [CONTRIBUTING.md](./CONTRIBUTING.md) to propose a rule with safe fixtures.
+</details>
 
 ## License
 
