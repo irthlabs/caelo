@@ -14,10 +14,10 @@ Most costly failures in AI-written software compile cleanly, pass type checks, a
 
 Caelo (by [Irth Labs](https://www.irthlabs.com)) is a local-first CLI and stdio MCP server that checks, repairs, monitors, and verifies these failure modes across the lifecycle of a codebase:
 
-- **Static code and config analysis:** scans source, SQL migrations, and `.env` files locally with fixed patterns and small state machines. Catches AI cost-arithmetic bugs, missing model timeouts and rate limits, missing prompt caching, exposed credentials, unignored `.env` files, missing Supabase RLS, Supabase views/functions that skip access rules, and non-constant-time secret comparisons. Reads files strictly as data, parses `.git/index` directly, never executes target code, never uploads source, and uses no LLM to judge findings.
-- **Reviewed, reversible code repairs:** generates masked line-level diffs before modifying disk (`caelo fix`), applies approved edits atomically with automatic rescan and rollback if a finding persists or a new one appears, and supports one-command revert (`caelo undo`).
-- **Continuous CI gates and production watch:** runs base-vs-head pull-request comparisons (`caelo guard ci`) to block confirmed new regressions by severity and category, and runs operator-hosted production checks (`caelo guard watch`, `spend`, `weekly`, `heartbeat`) covering billing-to-access reconciliation, request-level provider vs. application AI spend audits, synthetic user journeys, configuration drift, backup restore drills, dependency advisories, destructive SQL migrations, and Ed25519-signed run chains.
-- **Signed release records and commit-pinned release reviews:** generates Ed25519-signed local release histories (`caelo passport`) with SHA-256 fingerprint pinning, and runs commit-pinned release reviews inspecting GitHub repository/branch protections alongside full static checks to output exactly what passed, what failed, and what still needs evidence as text, JSON, or printable HTML.
+- **Static code and config analysis:** scans source, SQL migrations, and `.env` files locally with fixed patterns and small state machines. Catches AI cost-arithmetic bugs, missing model timeouts and rate limits, missing prompt caching, exposed credentials, unignored `.env` files, and missing Supabase RLS. Guard and Pocket (paid plans) also look for Supabase views/functions that skip access rules and for non-constant-time secret comparisons. Reads files strictly as data, parses `.git/index` directly, never executes target code, never uploads source, and uses no LLM to judge findings.
+- **Reviewed, reversible code repairs:** generates masked line-level diffs before modifying disk (`caelo fix`), applies approved edits atomically with automatic rescan and rollback if a finding persists or a new one appears, and supports one-command revert (`caelo undo`). Previews and undo are free; applying a plan needs a Quick Fix purchase.
+- **Continuous CI gates and production watch (Guard plan):** runs base-vs-head pull-request comparisons (`caelo guard ci`) to block confirmed new regressions by severity and category, and runs operator-hosted production checks (`caelo guard watch`, `spend`, `weekly`, `heartbeat`) covering billing-to-access reconciliation, request-level provider vs. application AI spend audits, synthetic user journeys, configuration drift, backup restore drills, dependency advisories, destructive SQL migrations, and Ed25519-signed run chains.
+- **Signed release records and commit-pinned release reviews:** generates Ed25519-signed local release histories (`caelo passport`) with SHA-256 fingerprint pinning, and runs commit-pinned release reviews inspecting GitHub repository/branch protections alongside the static checks (`caelo pocket release`, Pocket plan) to output exactly what passed, what failed, and what still needs evidence as text, JSON, or printable HTML.
 
 ## Quickstart
 
@@ -33,13 +33,13 @@ https://github.com/user-attachments/assets/41ed00a5-6dba-40e6-9113-26d0bbb467ab
 
 ## Capabilities at a glance
 
-| Capability | Commands / Interfaces | What it verifies |
-| --- | --- | --- |
-| Static code & config analysis | `caelo <path>`, `--json`, `--mcp` | Cost arithmetic (`accounting.*`), missing timeouts/rate limits/prompt caching, exposed credentials & `.env` files, Supabase RLS, views/functions skipping access rules, timing-unsafe secret checks |
-| Masked, reversible repairs | `caelo fix`, `caelo undo` | Masked diff preview, safe vs. review-required edit split, atomic apply + rescan, automatic rollback on residual/new findings or incomplete coverage, one-command undo |
-| Pull-request regression gates | `caelo guard ci --base` | Base-vs-head scan isolating confirmed new regressions by category (`credentials`, `database`, `ai`, `other`), severity gates (`--fail-on-new`, `--fail-on-new-critical`), counts-only Slack/HTTPS alerts |
-| Production watch & spend audits | `caelo guard watch`, `spend`, `weekly`, `heartbeat`, `verify` | Revenue-to-access reconciliation, provider vs. app AI spend comparison (`provider.jsonl` vs `app.jsonl`), synthetic journeys, config baseline drift, backup restore drills, dependency advisories, destructive migrations, signed run receipts |
-| Signed release records & reviews | `caelo passport`, `caelo pocket release` | Ed25519-signed local release history with SHA-256 fingerprint pinning; commit-pinned release reviews checking GitHub settings, full rule sets, and explicit pass/fail/unproven evidence reports |
+| Capability | Plan | Commands / Interfaces | What it verifies |
+| --- | --- | --- | --- |
+| Static code & config analysis | Free | `caelo <path>`, `--json`, `--mcp` | Cost arithmetic (`accounting.*`), missing timeouts/rate limits/prompt caching, exposed credentials & `.env` files, Supabase RLS. Guard and Pocket add views/functions skipping access rules and timing-unsafe secret checks |
+| Masked, reversible repairs | Preview and undo free, applying needs Quick Fix | `caelo fix`, `caelo undo` | Masked diff preview, safe vs. review-required edit split, atomic apply + rescan, automatic rollback on residual/new findings or incomplete coverage, one-command undo |
+| Pull-request regression gates | Guard | `caelo guard ci --base` | Base-vs-head scan isolating confirmed new regressions by category (`credentials`, `database`, `ai`, `other`), severity gates (`--fail-on-new`, `--fail-on-new-critical`), counts-only Slack/HTTPS alerts |
+| Production watch & spend audits | Guard | `caelo guard watch`, `spend`, `weekly`, `heartbeat`, `verify` | Revenue-to-access reconciliation, provider vs. app AI spend comparison (`provider.jsonl` vs `app.jsonl`), synthetic journeys, config baseline drift, backup restore drills, dependency advisories, destructive migrations, signed run receipts |
+| Signed release records & reviews | Records free, release review needs Pocket | `caelo passport`, `caelo pocket release` | Ed25519-signed local release history with SHA-256 fingerprint pinning; commit-pinned release reviews checking GitHub settings, the free and paid checks, and explicit pass/fail/unproven evidence reports |
 
 ## Three bugs in a route that looks finished
 
@@ -236,14 +236,14 @@ One click or one line, then ask your assistant to *"scan this project with Caelo
 ### Reviewed, reversible code repairs
 
 ```bash
-caelo fix                  # preview masked diffs and approve once
+caelo fix                  # preview masked diffs, then approve once (applying needs Quick Fix)
 caelo undo                 # restore files from the last applied repair
 npx caelo --fix .          # read-only diff preview; modifies nothing
 ```
 
 Applies run as one transaction: Caelo verifies files are unchanged since preview, saves originals, writes, and rescans. If a targeted finding persists, a new finding appears, or coverage is incomplete, every file rolls back automatically. Exposed keys in source are never moved automatically (rotate at the provider first). See [docs/repairs.md](docs/repairs.md).
 
-### Pull-request gates and production watch
+### Pull-request gates and production watch (Guard plan)
 
 ```bash
 # Baseline vs. head PR gate in GitHub Actions
@@ -254,7 +254,7 @@ caelo guard init && caelo guard baseline
 caelo guard watch
 caelo guard spend --budget 200
 caelo guard weekly --html
-caelo guard heartbeat
+caelo guard heartbeat FILE PIN
 caelo guard verify FILE PIN
 ```
 
@@ -282,7 +282,7 @@ repos:
         pass_filenames: false
 ```
 
-### Signed local release records and commit-pinned release reviews
+### Signed local release records
 
 ```bash
 caelo passport ./app --project "Example Shop" --release v1 --out ./v1.json
@@ -292,7 +292,9 @@ caelo passport export ./app --full-history --out ./history.json
 
 Passports create Ed25519-signed local release records with aggregate counts and optional attached repair, CI, or cost evidence while keeping private paths, source, and signing keys off the wire (see [docs/passport.md](docs/passport.md)).
 
-For full commit-level release sign-off, `caelo pocket release` inspects the repository's GitHub settings, scans the checked-out commit (including Supabase views/functions that skip access rules and timing-unsafe secret comparisons), and outputs what passed, what failed, and what still needs evidence as text, JSON, or printable HTML ([sample report](https://caelo.sh/reports/pocket-example)).
+## Caelo Pocket
+
+For commit-level release sign-off, `caelo pocket release` inspects the repository's GitHub settings, scans the checked-out commit with the free checks and the paid checks, and outputs what passed, what failed, and what still needs evidence as text, JSON, or printable HTML ([sample report](https://caelo.sh/reports/pocket-example)). The paid checks look for Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing. It does not test a running app, and a passing review does not prove that the application is secure.
 
 ```sh
 # Optional manual summary skill (instructions only; keep raw reports and secrets out of chat)
