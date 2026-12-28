@@ -7,6 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { scanDir as scanDefault } from "../lib/scan.js";
+import { cacheSavings } from "../lib/rules.js";
 import { DOWNGRADED_RULES } from "../lib/candidate-rules.js";
 // Rules downgraded by the 8 Dec 2026 precision gate are off by default but keep their detection
 // logic; these tests select them so that logic stays covered. Default behaviour is tested in
@@ -412,6 +413,25 @@ test("no repeated prefix, no prompt cache finding: single-prompt adapters, force
   );
   assert.equal(rule({ "public/app.js": keyless }).length, 0);
   assert.equal(rule({ "public/app.js": keyless.replace("'Content-Type': 'application/json'", "'x-api-key': KEY") }).length, 1);
+});
+
+test("cache savings default to a five-minute write", () => {
+  assert.equal(cacheSavings(1), 0);
+  assert.equal(cacheSavings(2), cacheSavings(2, "5m"));
+  assert.ok(Math.abs(cacheSavings(2, "5m") - 0.325) < 1e-12);
+});
+
+test("a one-hour write needs two hits to save money", () => {
+  assert.ok(Math.abs(cacheSavings(2, "1h") + 0.05) < 1e-12);
+  assert.ok(Math.abs(cacheSavings(3, "1h") - 0.8 / 3) < 1e-12);
+});
+
+test("the prompt cache finding reports an hourly premium for two calls", () => {
+  const agent = "const maxSteps = 2;\n" + toolLoop();
+  const [f] = byRule(scanDir(fixture({ "src/agent.ts": agent })), "ai-spend.no-prompt-cache");
+  assert.match(f.value, /with a 5-minute cache/);
+  assert.match(f.why, /32\.5% less with a 5-minute cache and 5% more with a 1-hour cache/);
+  assert.match(f.fix, /at least two hits per write/);
 });
 
 test("the prompt cache finding states what is overpaid, the fix with the 1 hour cache, and how to prove it", () => {
