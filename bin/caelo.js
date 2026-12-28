@@ -173,10 +173,10 @@ async function main() {
     console.log(JSON.stringify(toJson(result), null, 2));
     return;
   }
-  const { eligibleFix } = await import("../lib/quick-fix.js");
+  const { eligibleFixHint } = await import("../lib/quick-fix.js");
   const { afterScan, guardOfferHere, offersEnabled } = await import("../lib/after-scan.js");
   const offers = offersEnabled();
-  const quickFix = eligibleFix(result)?.enrollment;
+  const quickFix = eligibleFixHint(result);
   const { loadFixers } = await import("../lib/fix/load.js");
   const { fixableCount } = await import("../lib/fix/engine.js");
   const fixable = fixableCount(root, result, await loadFixers());

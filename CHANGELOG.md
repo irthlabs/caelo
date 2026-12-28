@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.13
 
+Security hardening (audited and verified across Free Scan, MCP, Fix, Quick Fix, Guard, Passport and Pocket):
+
+- Secret redaction: stripped inline comments safely before recording accounting snippets and added universal secret redaction inside the scanner output sanitizer so raw keys can never leak into text, JSON or MCP output.
+- Windows and filesystem safety: blocked Windows UNC/device paths (including mixed-slash variants and `.git` `gitdir:` pointers) before filesystem resolution, prevented scans from targeting ancestors of the home directory, enforced `O_NOFOLLOW` and bounded reads across `.git`/index/exclude/key/Pocket inputs, and eliminated subprocess spawning during free scans and MCP `roast_project`.
+- Detection and ReDoS hardening: bounded polynomial regexes and parser recursion across rules, accounting, middleware and `vercel.json` globs, converted deep import graph traversal to iterative DFS, tracked `DISABLE ROW LEVEL SECURITY`, kept multi-provider keys in runtime config files visible, and escaped Unicode tag characters in sanitized output.
+- Fix and Quick Fix hardening: pinned lockfile and `.recover` file identity before unlinking, verified file identity and exact byte equality before `undo` removes newly created files, verified Windows ACL inheritance protection on private directories, checked repository binding on legacy plans, and excluded Caelo state directories from `--receipt` paths.
+- Guard CI and Passport hardening: failed closed when paid attack checks cannot load or a compared checkout has no readable files, rejected overlapping `--base` paths and in-checkout or symlinked `--comment`/`--summary` outputs, attached per-process non-serializable secret fingerprints so swapping a new live key onto the same line is caught as fresh, tightened SQL migration tokenization (`\r` comments, non-ASCII dollar tags, multi-action `ALTER TABLE`, `NO FORCE RLS`, `CREATE TABLE ... AS` variants), restricted Slack webhooks to official Slack hosts with pinned public IP lookup, and capped Passport/revenue age bounds.
 - Every price now says that it is before tax. Tax is added at checkout where it applies, for Quick Fix, Guard and Pocket alike.
 - The finding for a model call with no timeout gives the right wait for each language: about 30 minutes in Python and about 15 in Node, whose `fetch` gives up on a silent server after five.
 

@@ -267,7 +267,7 @@ caelo guard verify FILE PIN
 # GitHub Actions
 - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
   with: { persist-credentials: false }
-- run: npx --yes caelo@0.1.12 .
+- run: npx --yes caelo@0.1.13 .
 ```
 
 ```yaml
@@ -277,7 +277,7 @@ repos:
     hooks:
       - id: caelo
         name: Caelo security scan
-        entry: npx --yes caelo@0.1.12 .
+        entry: npx --yes caelo@0.1.13 .
         language: system
         pass_filenames: false
 ```
@@ -292,7 +292,7 @@ caelo passport export ./app --full-history --out ./history.json
 
 Passports create Ed25519-signed local release records with aggregate counts and optional attached repair, CI, or cost evidence while keeping private paths, source, and signing keys off the wire (see [docs/passport.md](docs/passport.md)).
 
-For full commit-level release sign-off, `caelo pocket release` inspects the repository's GitHub settings, scans the checked-out commit (including Supabase views/functions that skip access rules and timing-unsafe secret comparisons), and outputs what passed, what failed, and what still needs evidence as text, JSON, or printable HTML ([sample report](https://caelo.sh/reports/pocket-example)).
+For full commit-level release sign-off, `caelo pocket release` inspects the repository's GitHub settings, scans the checked-out commit (including Supabase views and functions that skip access rules, and for secrets compared in a way that lets an attacker guess them by timing), and outputs what passed, what failed, and what still needs evidence as text, JSON, or printable HTML ([sample report](https://caelo.sh/reports/pocket-example)).
 
 ```sh
 # Optional manual summary skill (instructions only; keep raw reports and secrets out of chat)

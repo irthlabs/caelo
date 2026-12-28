@@ -1,6 +1,6 @@
 {
   "name": "caelo",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Free local security scans for exposed keys, tables with no row-level security and AI routes with no rate limit, with repair guidance.",
   "author": {
     "name": "Irth Labs"

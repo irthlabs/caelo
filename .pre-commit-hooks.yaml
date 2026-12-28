@@ -1,6 +1,6 @@
 - id: caelo
   name: Caelo security scan
   description: Scan the repo for exposed keys and tables with no row-level security before committing.
-  entry: npx -y caelo@0.1.12 .
+  entry: npx -y caelo@0.1.13 .
   language: node
   pass_filenames: false

@@ -91,7 +91,9 @@ test("each text that says what the paid checks look for names exactly the checks
   const names = PAID_CHECKS, read = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/\s+/g, " ");
   assert.ok(names.length);
   const { POCKET_ABOUT } = await import("../lib/pocket-cli.js"), notes = read("CHANGELOG.md").split(" ## ").find((s) => /^\d/.test(s)), readme = read("README.md");
-  const texts = { offer: text(result()).split("\n").find((l) => l.includes("Caelo Guard")), help: POCKET_ABOUT.replace(/\s+/g, " "), notes, readme: readme.slice(readme.indexOf(" ## Caelo Pocket ")) };
+  const pocketAt = readme.indexOf(" ## Caelo Pocket ");
+  const releaseAt = readme.indexOf(" ### Signed local release records");
+  const texts = { offer: text(result()).split("\n").find((l) => l.includes("Caelo Guard")), help: POCKET_ABOUT.replace(/\s+/g, " "), notes, readme: readme.slice(pocketAt >= 0 ? pocketAt : Math.max(0, releaseAt)) };
   const list = names.join(", and for ");
   for (const [where, words] of Object.entries(texts)) assert.ok(words.includes(list), where + ": " + words.slice(0, 600));
   for (const [where, words] of Object.entries({ ...texts, readme, code: read("lib/report.js") + read("lib/pocket-cli.js") + read("lib/after-scan.js") + read("lib/account-cli.js") }))
