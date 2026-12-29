@@ -1,10 +1,10 @@
 # Caelo: guia rápido da CLI gratuita (português do Brasil)
 
-> **Estado da tradução:** rascunho preparado com assistência de IA, ainda
-> **pendente de revisão por uma pessoa falante fluente de português brasileiro**
-> antes de qualquer merge. Nenhuma revisão fluente foi feita até aqui.
-> Translation status: AI-assisted draft, pending fluent Brazilian Portuguese
-> review before merge. No fluent review has happened yet.
+> **Nota de tradução:** guia preparado com assistência de IA. Antes da
+> incorporação, confirme a revisão desta versão por uma pessoa fluente
+> em português brasileiro.
+> AI-assisted translation. Please confirm fluent review of this version
+> before merging.
 
 Este guia traduz apenas o início de uso da CLI local e gratuita do Caelo.
 Ele não é uma tradução completa do README. O texto completo e canônico em
@@ -103,17 +103,19 @@ como no original.
 
 | Código | Significado |
 | --- | --- |
-| `0` | análise concluída sem achados críticos |
-| `1` | achado crítico ou revisão de política acionada |
+| `0` | análise completa sem achados críticos |
+| `1` | pelo menos um achado crítico na análise local descrita neste guia |
 | `2` | cobertura incompleta ou erro |
 | `64` | uso inválido do comando |
 
 ## Cobertura incompleta
 
 Uma análise incompleta não deve ser lida como uma análise limpa. Quando há
-lacunas de cobertura, o Caelo mantém os achados encontrados, relata as lacunas,
-omite `score` e `grade` e sai com código `2`, salvo quando um achado crítico
-exige código `1`. Arquivos ilegíveis impedem a saída com código `0`.
+lacunas de cobertura, o Caelo mantém os achados e informa as lacunas.
+Na saída em texto, a nota aparece como `n/a`. No JSON, os campos `score` e
+`grade` continuam presentes, ambos com valor `null`. O código de saída é
+`2`, salvo quando um achado crítico exige código `1`. Arquivos ilegíveis
+impedem a saída com código `0`.
 
 A análise ignora, por exemplo, `node_modules`, `.git`, saídas de build,
 `vendor`, ambientes virtuais, lockfiles, arquivos binários, links simbólicos
@@ -149,8 +151,8 @@ resultado.
 ## Checklist for maintainers (English)
 
 This checklist maps each section above to its English source so a maintainer
-can review the scope without reading Portuguese. Fluent Brazilian Portuguese
-review is still pending and is required before merge.
+can review the scope without reading Portuguese. Confirm fluent Brazilian Portuguese
+review of the exact revision before merging.
 
 - [ ] Title, status note and scope note: issue scope for a deliberately
   scoped free CLI quickstart, not a full README translation.
@@ -170,10 +172,13 @@ review is still pending and is required before merge.
 - [ ] "Saída em JSON": README "CLI reference, installation, and exit codes"
   (`--json`, `schemaVersion` 1, `coverage`, `score`, `grade`, `findings`).
 - [ ] "Códigos de saída": README "CLI reference, installation, and exit
-  codes" (exit codes `0`, `1`, `2` and `64`).
+  codes" and the published caelo@0.1.12 README "Options and exit codes"
+  for local scans (exit codes `0`, `1`, `2` and `64`).
 - [ ] "Cobertura incompleta": README "How it decides" hostile-input note,
   "Deliberate non-flags and honest limits" limits paragraph and the
-  incomplete-scan note near "Who makes it".
+  incomplete-scan note near "Who makes it". See also the published
+  caelo@0.1.12 lib/report.js, functions summarize, toJson and the plain
+  text report, for null fields and the grade display.
 - [ ] "Limitações principais": README "Summary", sample report closing lines
   and "Deliberate non-flags and honest limits". Local scans read files as
   data, do not run the app and do not upload source; a report without
@@ -185,5 +190,4 @@ review is still pending and is required before merge.
 - [ ] Exclusions: only the free local CLI onboarding is described, topics
   outside that scope are omitted, and no other translation is changed.
 - [ ] No real credentials, customer examples or long dashes are included.
-- [ ] Fluent-speaker review obtained before merge. Until then, this draft
-  stays labelled as unreviewed and AI-assisted.
+- [ ] Confirm fluent-speaker review of this exact revision before merge.
